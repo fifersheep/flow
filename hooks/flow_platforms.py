@@ -54,7 +54,7 @@ IGNORE = "ignore"
 
 COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 SECTION_RE = re.compile(r"^##\s+platforms\b[^\n]*\n(.*?)(?=^##\s|\Z)",
-                        re.MULTILINE | re.DOTALL)
+                        re.MULTILINE | re.DOTALL | re.IGNORECASE)
 NAME_RE = re.compile(r"^-\s*([A-Za-z0-9_.-]+)\s*$")
 ENTRY_RE = re.compile(r"^\s+-\s*([A-Za-z-]+)\s*:\s*(.*?)\s*$")
 
@@ -63,10 +63,17 @@ class ConfigError(Exception):
     """A config or git problem that must stop the run (exit 2)."""
 
 
+def _is_placeholder(v):
+    """An unfilled template value: the whole of it is one {{…}}. Braces inside
+    a real command (docker -f '{{.Id}}') are not a placeholder."""
+    v = v.strip()
+    return v.startswith("{{") and v.endswith("}}")
+
+
 def _value(v):
     """A config value, or None if blank or an unfilled {{placeholder}}."""
     v = (v or "").strip()
-    return None if not v or "{{" in v else v
+    return None if not v or _is_placeholder(v) else v
 
 
 def _split_paths(v):
@@ -92,8 +99,12 @@ def parse_config(text):
         return top, {}, []
     platforms, ignore, current = {}, None, None
     for line in m.group(1).splitlines():
-        if not line.strip() or "{{" in line:
+        if not line.strip():
             continue
+        if _is_placeholder(line.strip().lstrip("-").strip()):
+            # skipping it would hang its key lines on the platform above
+            raise ConfigError(f"## platforms: unfilled placeholder "
+                              f"'{line.strip()}' — fill it in or remove it")
         name = NAME_RE.match(line)
         if name:
             current = name.group(1).lower()
@@ -118,6 +129,8 @@ def parse_config(text):
         if key not in PLATFORM_KEYS:
             raise ConfigError(f"platform '{current}': unknown key '{key}' "
                               f"(expected {', '.join(PLATFORM_KEYS)})")
+        if key in platforms[current]:
+            raise ConfigError(f"platform '{current}': '{key}' given twice")
         if value is None:
             continue
         platforms[current][key] = _split_paths(value) if key == "paths" else value
@@ -137,7 +150,7 @@ def matches(path, pattern):
 
 
 def _git(root, *args):
-    r = subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=off", *args],
+    r = subprocess.run(["git", "-C", str(root), *args],
                        capture_output=True, text=True)
     if r.returncode:
         raise ConfigError(f"git {' '.join(args)} failed: "
@@ -149,8 +162,11 @@ def changed_files(root, base):
     """Files changed since the merge base with base: committed, staged,
     unstaged and untracked, with both sides of every rename."""
     mb = _git(root, "merge-base", base, "HEAD").strip()
-    tracked = _git(root, "diff", "--name-only", "--no-renames", mb).splitlines()
-    untracked = _git(root, "ls-files", "--others", "--exclude-standard").splitlines()
+    if not mb:
+        raise ConfigError(f"git merge-base {base} HEAD found no common ancestor")
+    # -z: raw paths, never C-quoted (a quoted path would match nothing)
+    tracked = _git(root, "diff", "--name-only", "--no-renames", "-z", mb).split("\0")
+    untracked = _git(root, "ls-files", "-z", "--others", "--exclude-standard").split("\0")
     return [p for p in dict.fromkeys(tracked + untracked) if p]
 
 
@@ -163,7 +179,8 @@ def _excluded_dirs(root, text):
         base = base.rsplit("/", 1)[0] if "<" in m.group(1) else base
         if base and not base.startswith(("/", "..", "~")):
             out.append(base)
-    return [d.strip("/") for d in out if d.strip("/")]
+    out = [re.sub(r"^(\./)+", "", d).strip("/") for d in out]
+    return [d for d in out if d]
 
 
 def resolve(root, kind, platforms_arg=None, base=None):

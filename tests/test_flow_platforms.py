@@ -97,6 +97,16 @@ class TestNoPlatforms(Repo):
         self.assertEqual(self.runs(out), [])
         self.assertIn("none: no verify-app command configured", out)
 
+    def test_braces_inside_a_real_command_are_kept(self):
+        self.config(MONOREPO.replace("npm --prefix web test",
+                                     "docker inspect -f '{{.Id}}' web"))
+        self.assertIn("run [web]: docker inspect -f '{{.Id}}' web",
+                      self.lines(platforms="web"))
+
+    def test_heading_is_case_insensitive(self):
+        self.config(MONOREPO.replace("## platforms", "## Platforms"))
+        self.assertEqual(self.lines(platforms="web")[0], "scope: web (declared)")
+
     def test_placeholder_value_is_not_a_command(self):
         self.config("verify: {{e.g. flutter test}}\n")
         self.assertIn("none: no verify command configured", self.lines())
@@ -188,6 +198,15 @@ class TestErrors(Repo):
                                      "  - paths: docs/\n  - verify: nope"))
         self.assertFails("'ignore' takes only paths", "verify")
 
+    def test_placeholder_platform_name_fails_instead_of_merging(self):
+        self.config(MONOREPO.replace("- ios\n", "- {{name}}\n"))
+        self.assertFails("unfilled placeholder", "verify")
+
+    def test_duplicate_key_fails(self):
+        self.config(MONOREPO.replace("  - paths: web/, packages/ui/, *.web.json",
+                                     "  - paths: web/\n  - paths: packages/ui/"))
+        self.assertFails("platform 'web': 'paths' given twice", "verify")
+
     def test_bad_base_fails_never_narrows(self):
         self.assertFails("git merge-base", "verify", "--platforms", "web",
                          "--base", "nosuch")
@@ -257,6 +276,21 @@ class TestDiffWidening(Repo):
         self.write("android/app/Y.kt")
         self.assertIn("added: android (diff android/app/Y.kt)",
                       self.lines(platforms="web", base="base2"))
+
+    def test_dot_slash_config_dirs_are_excluded(self):
+        self.config(MONOREPO.replace("artifacts-dir: docs/tasks", "artifacts-dir: ./work")
+                            .replace("worktrees: .worktrees/<branch>", "worktrees: ./wt/<branch>"))
+        self.commit()
+        git(self.dir, "branch", "-f", "base2")
+        self.write("work/2026-12-01-x/plan.md")
+        self.write("wt/flow/x/stray.txt")
+        self.assertEqual(self.lines(platforms="web", base="base2")[0], "scope: web (declared)")
+
+    def test_paths_git_would_quote_still_map(self):
+        self.write('ios/we"ird\tname.swift')
+        out = self.lines(platforms="web", base="main")
+        self.assertIn('added: ios (diff ios/we"ird\tname.swift)', out)
+        self.assertNotIn("unmapped", " ".join(out))
 
     def test_glob_paths(self):
         self.write("site.web.json")

@@ -30,7 +30,10 @@ Argument: a task description, optionally with a ticket ref (e.g. "BEE-93: …").
    the user confirms (AskUserQuestion, options full/lite). If the user
    already stated a mode ("a lite ticket", "run this full"), don't re-ask —
    announce the mode with your reason and move on.
-4. **Settle platforms** (only when `.flow.md` has `## platforms`; else
+4. **Settle platforms** (only when platforms are configured: the resolver
+   of step 6, run as `commands verify --root <repo root>`, prints a `scope:`
+   line other than `none (no platforms configured)` — a `## platforms`
+   heading whose entries are all commented out doesn't count. Else
    `platforms` stays blank and skip this). Infer which configured platforms
    the task is for from the ticket's labels, its title or Platforms line, or
    the description ("android: fix login crash"); several or `all` are fine.
@@ -54,9 +57,11 @@ Argument: a task description, optionally with a ticket ref (e.g. "BEE-93: …").
    installed dependencies. Record in workflow.md `Next action`: the `scope:`
    line, pass/fail per `run` line, and any `missing verify:` platforms (a red
    baseline is not fatal but MUST be recorded, so later failures are
-   attributable). A `none:` line means nothing is configured — fall back to
-   the verify command from step 1; a baseline that ran nothing is never
-   recorded as green. Exit 2 means `.flow.md` is malformed or a platform
+   attributable). A `none:` line from `commands setup` just means nothing to
+   install. From `commands verify` it means no usable verify command (no
+   `.flow.md`, or `verify: {{…}}` copied unfilled): ask the user for one
+   once (as step 1 does), run it, and offer to save it to `.flow.md` — a
+   baseline that ran nothing is never recorded as green. Exit 2 means `.flow.md` is malformed or a platform
    name is wrong: show the message and fix it with the user. Later phases
    run verify per the plugin's `templates/platforms.md`.
 7. **Create the task folder** `<artifacts-dir>/YYYY-MM-DD-<slug>/` and write

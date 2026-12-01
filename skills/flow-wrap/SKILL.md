@@ -9,7 +9,9 @@ description: Flow phase 8 (wind-down; also the lite-mode wrap). Normally invoked
 
 Gate 2 hasn't run yet — run it first, in miniature:
 1. Append a `## Quick report` section to workflow.md: 3–6 lines — what
-   changed, verify output (pasted), deviations if any.
+   changed, verify output (pasted, run per the plugin's
+   `templates/platforms.md`; with `## platforms`, its `scope:` line and the
+   platforms skipped), deviations if any.
 2. Open the PR (or present the local merge) as in flow-report step 2.
 3. Ask approve-merge / request-changes. On approval append
    `- YYYY-MM-DD gate 2: merge approved by user`, THEN set

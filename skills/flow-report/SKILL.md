@@ -9,7 +9,12 @@ description: Flow phase 7 (reporting, full mode). Normally invoked via /flow. Wr
    - Changed vs plan — from plan.md tasks + Progress.
    - Deviations — copy workflow.md `## Deviations`, expand each with why.
    - Evidence — paste the ACTUAL verify output and outcome-verification
-     results captured in review. Re-run rather than claim from memory.
+     results captured in review. Re-run (per the plugin's
+     `templates/platforms.md`) rather than claim from memory. With
+     `## platforms`, lead with the resolver's `scope:` line, then list which
+     platforms ran, which were added by the diff, and which configured
+     platforms were skipped as out of scope — so the reviewer of the PR
+     knows what CI alone covers.
    - Follow-ups — advisory review findings + anything deferred.
 2. **Open the PR** (`gh pr create` if a remote exists; otherwise present the
    description and note the merge will be local). Description generated from

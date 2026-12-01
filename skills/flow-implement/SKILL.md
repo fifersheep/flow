@@ -28,8 +28,11 @@ branch, and "report files touched + verification output". Verify its report
 against `git diff` before ticking. Otherwise implement inline — one coherent
 context beats a fleet.
 
-When every Progress box is ticked: run the project `verify` command, set
-`phase: code-review`, update `Next action`, announce, invoke the
-`flow-review` skill.
+When every Progress box is ticked: run the project verify per the plugin's
+`templates/platforms.md` — scope from workflow.md `platforms:`, `--base` the
+default branch, so the diff can widen it (an `added:` platform gets its
+setup, a Deviations line and a late baseline before its result counts). Set
+`phase: code-review`, update `Next action` (quote the `scope:` line), announce,
+invoke the `flow-review` skill.
 
 Resume: on entry, trust `## Progress` — start at the first unticked task.

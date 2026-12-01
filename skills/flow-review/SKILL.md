@@ -6,8 +6,10 @@ description: Flow phase 6 (code review). Normally invoked via /flow. Dispatches 
 # Flow — code review
 
 1. **Dispatch `flow-reviewer`** (once) with: diff range
-   (`<default-branch>...HEAD`), plan.md path, repo root, and the project's
-   verify command. Do not review your own work inline instead — the fresh
+   (`<default-branch>...HEAD`), plan.md path, repo root, and the verify
+   commands — the `scope:` and `run` lines `templates/platforms.md`'s
+   resolver prints, pasted (the reviewer has no skill directory to find the
+   script from). Do not review your own work inline instead — the fresh
    context IS the point.
 2. **Write `review.md`** in the task folder from the reviewer's findings:
    Blocking / Advisory / Acceptance-criteria table / Checked. Note next to
@@ -15,10 +17,12 @@ description: Flow phase 6 (code review). Normally invoked via /flow. Dispatches 
 3. **Fix Blocking findings inline** (main session, visible), one commit per
    fix. Advisory: fix cheap ones; record the rest as report follow-ups.
    NOT-MET acceptance criteria are Blocking by definition.
-4. **Re-verify:** project `verify` command must pass. Then **outcome
-   verification**: run `verify-app` if configured, else drive the changed
-   behavior by hand (run the app, exercise the feature) — green units alone
-   don't count. Capture real output/screenshots for the report — and LOOK
+4. **Re-verify:** verify per the plugin's `templates/platforms.md` (with
+   `--base`, so review fixes that stray into another platform widen it too)
+   must pass. Then **outcome verification**: `commands verify-app` the same
+   way and run its `run` lines; for every platform on a `missing verify-app:`
+   line, or on `none:`, drive the changed behavior by hand (run the app,
+   exercise the feature) — green units alone don't count. Capture real output/screenshots for the report — and LOOK
    at them: open every produced artifact (screenshot, page, file) and
    confirm it shows what it claims. An exit code is not evidence; a
    screenshot harness can exit 0 while capturing blank frames.

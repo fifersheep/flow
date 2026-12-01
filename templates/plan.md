@@ -27,5 +27,5 @@
 - {{explicitly not doing}}
 
 ## Verification
-- Machine: {{project verify commands}}
+- Machine: {{project verify commands — in a repo with ## platforms, what `flow_platforms.py commands verify` prints for this task}}
 - Outcome: {{how to drive the app/feature end-to-end}}

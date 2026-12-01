@@ -10,8 +10,15 @@ validator and its shell-command reader `flow_shell.py`, the snapshot script,
 the worktree opener, the Herdr bridge `flow_herdr.py` (splits and terminal
 labels), and the display mod in `hooks/mod/`), `herdr/flow/` (the Herdr app's flow
 panel and board tabs, a Herdr mod), `types/` (the mod's state contract), `templates/` (files the
-skills write into target repos), `.claude-plugin/` (manifests), `scripts/`
+skills write into target repos, and the shared contracts several skills
+follow: `tracker-sync.md`, `platforms.md`), `.claude-plugin/` (manifests), `scripts/`
 (`scripts/demo/` retakes the README's screenshots), `tests/`.
+
+Skills call plugin scripts as
+`<this skill's base directory>/../../hooks/<script>.py`, run with
+`python3` — there's no plugin-root variable in skill text. Subagents
+(`agents/`) have no base directory, so the dispatching skill passes
+them the script's output, never the path.
 
 ## Version bumps — every change, no exceptions
 

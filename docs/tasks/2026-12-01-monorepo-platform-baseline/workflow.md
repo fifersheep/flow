@@ -5,7 +5,7 @@ ticket:
 ticket-id:
 tracker-synced:
 mode: full
-phase: reporting
+phase: complete
 branch: flow/monorepo-platform-baseline
 worktree: .worktrees/flow/monorepo-platform-baseline
 created: 2026-12-01
@@ -13,7 +13,7 @@ updated: 2026-12-01
 ---
 
 ## Next action
-report.md written; PR open: https://github.com/fifersheep/flow/pull/20 (no tracker, so no status move). Waiting at gate 2 for merge approval.
+Complete. Merged via PR #20. Follow-ups are in report.md.
 
 ## Decision log
 - 2026-12-01 mode: full. The user asked for it, and the work has design questions (config shape, platform detection, mapping a ticket to platforms).
@@ -24,6 +24,8 @@ report.md written; PR open: https://github.com/fifersheep/flow/pull/20 (no track
 - 2026-12-01 Q: how does setup settle platforms? A: infer from the ticket's labels and title or the description, announce it, and ask only when unclear.
 - 2026-12-01 critic: 4 Blocking (a widened platform got no setup or baseline; renames; a git failure narrowed silently; no .flow.md recorded a green that ran nothing), all fixed in plan.md
 - 2026-12-01 gate 1: plan approved by user
+- 2026-12-01 gate 2: merge approved by user (PR #20)
+- 2026-12-01 learnings: two CLAUDE.md additions approved (skills call scripts via their base directory; templates/ also holds shared contracts)
 
 ## Progress
 - [x] 1. Commit this repo's .flow.md (89b4653)

@@ -13,7 +13,7 @@ updated: 2026-12-01
 ---
 
 ## Next action
-Review done (review.md): 0 Blocking; 1 PARTIAL criterion and 8 advisories fixed in ece3359 and da773ef; 1 follow-up. Re-verify GREEN (259 unittest, 36 herdr, 38 mod, 0.15.0). Next: write report.md, open the PR, then gate 2.
+report.md written; PR open: https://github.com/fifersheep/flow/pull/20 (no tracker, so no status move). Waiting at gate 2 for merge approval.
 
 ## Decision log
 - 2026-12-01 mode: full. The user asked for it, and the work has design questions (config shape, platform detection, mapping a ticket to platforms).

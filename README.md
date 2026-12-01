@@ -137,6 +137,9 @@ Then, in a repo:
 [`templates/flow-config-example.md`](templates/flow-config-example.md). It sets:
 
 - the verify command and where task folders and worktrees go
+- optional platforms for a monorepo (`## platforms`): each one's paths and
+  checks, so a task runs only the platforms it touches, plus any its diff
+  strays into
 - optional tracker sync: moves the ticket to In Progress, In Review and Done as
   the task moves
 - optional per-phase shell commands (`## on`), run once when a task enters a

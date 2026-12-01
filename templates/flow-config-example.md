@@ -15,6 +15,32 @@ tracker: {{optional, e.g. linear — omit for no ticket-status sync}}
 - pr-open → In Review
 - merged → Done
 
+## platforms
+<!-- optional; for a monorepo with several platforms. Omit the section and
+     verify/setup/verify-app above run for every task, as one command each.
+
+     With it, the top-level verify/setup/verify-app (if set) still run first
+     as the cross-cutting checks, then each in-scope platform's own. A task's
+     platforms are settled at setup (workflow.md `platforms:`) and widened by
+     the diff: a changed file under another platform's paths adds that
+     platform, and a changed file no platform or `ignore` claims adds them
+     all. paths: comma-separated dir prefixes or globs.
+
+- android
+  - paths: android/
+  - setup: cd android && ./gradlew dependencies
+  - verify: cd android && ./gradlew testDebugUnitTest
+- ios
+  - paths: ios/
+  - verify: cd ios && xcodebuild test -scheme App -destination 'platform=iOS Simulator,name=iPhone 16'
+- web
+  - paths: web/, packages/ui/
+  - verify: npm --prefix web test
+  - verify-app: npm --prefix web run e2e
+- ignore
+  - paths: docs/, *.md
+-->
+
 ## domain-agents
 <!-- zone → implementer agent; omit section to implement inline -->
 - {{lib/ui/ → bee-ui}}

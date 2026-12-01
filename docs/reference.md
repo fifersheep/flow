@@ -10,7 +10,7 @@ says otherwise), named `<date>-<slug>`:
 
 | File | Written by | Holds |
 |---|---|---|
-| `workflow.md` | every phase | frontmatter (task, mode, phase, branch, worktree, ticket, dates), next action, decision log, progress checklist, deviations |
+| `workflow.md` | every phase | frontmatter (task, mode, phase, platforms, branch, worktree, ticket, dates), next action, decision log, progress checklist, deviations |
 | `research.md` | research (full mode) | findings with file:line references, constraints, open questions |
 | `plan.md` | planning | intent, acceptance criteria, approach, assumptions, file-level tasks, verification |
 | `report.md` | reporting (full mode) | what was built, with real command output |
@@ -72,6 +72,47 @@ be. Status names can be overridden in `## tracker-status`.
 
 A failed move is never fatal: it's recorded under Deviations and announced,
 and the phase carries on. Contract: [`templates/tracker-sync.md`](../templates/tracker-sync.md).
+
+## Platforms
+
+In a monorepo, a `## platforms` section in `.flow.md` gives each platform its
+paths and its own `setup`, `verify` and `verify-app`. A reserved `ignore` entry
+claims paths that should never pull a platform in:
+
+    verify: npm run lint                  # cross-cutting; runs for every task
+    ## platforms
+    - android
+      - paths: android/
+      - verify: cd android && ./gradlew testDebugUnitTest
+    - web
+      - paths: web/, packages/ui/
+      - verify: npm --prefix web test
+    - ignore
+      - paths: docs/, *.md
+
+Setup settles which platforms a task is for, records them as `platforms:` in
+workflow.md, and runs the baseline for those alone. It takes them from the
+ticket's labels or title, or the description, and asks only when nothing says.
+From then on every verify also reads the diff against the default branch:
+
+- a changed file under another platform's paths adds that platform;
+- a changed file that no platform or `ignore` claims (shared code, root build
+  files) adds every platform;
+- the task folders and the worktrees dir never add anything.
+
+An added platform gets its setup run, is appended to `platforms:` and is noted
+under Deviations. If its tests are red, they're re-run at the merge base to
+tell a regression from a red baseline. Renames count on both sides, and so do
+uncommitted and untracked files. A stray untracked file outside every
+platform therefore runs everything; claim it under `ignore` (or `.gitignore`
+it) if that's not what you want. A blank `platforms:`, as on tasks started
+before this existed, means every platform.
+
+`hooks/flow_platforms.py` does the resolving, and the skills run what it
+prints. It exits 2 on a malformed section, an unknown platform name, or a base
+git can't resolve, because silently running less than the diff needs is the
+failure it exists to prevent. Without a `## platforms` section, verify is the
+single command it always was. Contract: [`templates/platforms.md`](../templates/platforms.md).
 
 ## Per-phase commands
 

@@ -59,6 +59,9 @@ decision round that covered the whole shape counts; silence does not.
 - Acceptance criteria are testable; include compat checks ("old saves load
   cleanly") whenever a serialized format is touched.
 - Use the tracker's generated branch names so PRs auto-link.
+- In a repo whose `.flow.md` has `## platforms`, fill the ticket's Platforms
+  line when grounding made the scope clear (the files it touches sit under
+  those platforms' paths); omit it when unsure — setup infers or asks.
 
 ## 6. Aftercare
 

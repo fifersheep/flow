@@ -7,6 +7,8 @@ dead content, caps, format constraints. Why now.}}
 
 {{Design agreed YYYY-MM-DD. Family links: parent / sub-issues / "standalone".}}
 
+{{Platforms: android, web — only in a repo whose .flow.md has ## platforms, and only when the scope is clear; omit otherwise}}
+
 ## {{Spec — schedules, catalogs, behavior}}
 <!-- tables for anything enumerable; mark provisional/tunable values and name
      their owner (usually the tuning ticket) -->

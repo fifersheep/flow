@@ -5,6 +5,7 @@ ticket: {{ticket-or-blank}}
 ticket-id: {{bare-identifier-or-blank}}
 tracker-synced: {{blank-until-a-status-is-written}}
 mode: {{full-or-lite}}
+platforms: {{comma-separated-platforms-or-blank — only when .flow.md has ## platforms}}
 phase: setup
 branch: {{branch}}
 worktree: {{worktree-path-or-blank}}

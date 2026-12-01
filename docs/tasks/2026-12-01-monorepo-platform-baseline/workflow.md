@@ -5,7 +5,7 @@ ticket:
 ticket-id:
 tracker-synced:
 mode: full
-phase: code-review
+phase: reporting
 branch: flow/monorepo-platform-baseline
 worktree: .worktrees/flow/monorepo-platform-baseline
 created: 2026-12-01
@@ -13,7 +13,7 @@ updated: 2026-12-01
 ---
 
 ## Next action
-Implementation done (5/5). Verify GREEN: scope: none (no platforms configured); 253 unittest, 36 herdr, 38 mod tests; validate passes (only warnings from files this branch doesn\'t touch); manifests at 0.15.0, ahead of main. Next: dispatch flow-reviewer on main...HEAD, then the outcome run in a scratch monorepo.
+Review done (review.md): 0 Blocking; 1 PARTIAL criterion and 8 advisories fixed in ece3359 and da773ef; 1 follow-up. Re-verify GREEN (259 unittest, 36 herdr, 38 mod, 0.15.0). Next: write report.md, open the PR, then gate 2.
 
 ## Decision log
 - 2026-12-01 mode: full. The user asked for it, and the work has design questions (config shape, platform detection, mapping a ticket to platforms).
@@ -35,3 +35,5 @@ Implementation done (5/5). Verify GREEN: scope: none (no platforms configured); 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->
 - 2026-12-01 task 4: added `templates/platforms.md`, a shared contract for running setup, verify and verify-app (resolver call, output lines, widening and late-baseline steps), modelled on `templates/tracker-sync.md`. Implement, review, report and wrap reference it instead of each repeating the recipe, so the "skills are wired" grep checks for `flow_platforms.py` OR `templates/platforms.md`, and `--base` lives in the contract.
+- 2026-12-01 task 4 (recorded late; caught in review): the plan recorded an added platform's first verify as its late baseline. The contract instead runs setup first, then, only if that verify is red, re-runs it in a temporary worktree at the merge base and records that as the late baseline. A first run on the changed code can't tell a regression from a red baseline; the merge-base run can.
+- 2026-12-01 wording: the plan's `scope: all (no --platforms given)` prints as `scope: android, ios, web (all: no --platforms given)`. It names the platforms and is still visible; tested.

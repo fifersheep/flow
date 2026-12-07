@@ -3,8 +3,8 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "hooks" / "flow_validate.py"
 
-def run_hook(payload, project_dir):
-    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project_dir))
+def run_hook(payload, project_dir, env=None):
+    env = dict(env or os.environ, CLAUDE_PROJECT_DIR=str(project_dir))
     return subprocess.run(
         ["python3", str(SCRIPT)], input=json.dumps(payload),
         capture_output=True, text=True, env=env)
@@ -465,6 +465,164 @@ class TestWorktreeRoot(unittest.TestCase):
         skip = wf("implementation").replace("branch: main", "branch: flow/demo")
         r = run_hook(payload("Write", p, content=skip), self.repo.dir)
         self.assertEqual(r.returncode, 2)
+
+
+GH = "#!/bin/sh\nprintf '%s' \"$FAKE_GH_OUT\"\nexit ${FAKE_GH_RC:-0}\n"
+GIT_ID = ["-c", "user.email=t@t", "-c", "user.name=t"]
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *GIT_ID, *args],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
+class TestRecordGuard(unittest.TestCase):
+    """gh pr create needs the task folder committed and pushed; gh pr merge
+    and git merge need the record at the merged commit complete, with gate 2.
+    gh is a fake on PATH that prints FAKE_GH_OUT."""
+    TASK = Path("docs") / "tasks" / "2026-07-05-demo"
+    GATE2 = "- 2026-07-06 gate 2: merge approved by user"
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.destroy)
+        self.remote = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.remote, ignore_errors=True)
+        subprocess.run(["git", "init", "-q", "--bare", str(self.remote)], check=True)
+        self.repo.write("seed.txt", "x")
+        git(self.repo.dir, "add", ".")
+        git(self.repo.dir, "commit", "-q", "-m", "seed")
+        git(self.repo.dir, "remote", "add", "origin", str(self.remote))
+        git(self.repo.dir, "push", "-q", "-u", "origin", "main")
+        git(self.repo.dir, "checkout", "-q", "-b", "flow/demo")
+        self.bin = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.bin, ignore_errors=True)
+        (self.bin / "gh").write_text(GH)
+        (self.bin / "gh").chmod(0o755)
+
+    def record(self, phase, log=""):
+        text = wf(phase, log=log).replace("branch: main", "branch: flow/demo")
+        return self.repo.write(self.TASK / "workflow.md", text)
+
+    def commit(self, msg="work"):
+        git(self.repo.dir, "add", "-A")
+        git(self.repo.dir, "commit", "-q", "-m", msg)
+        return git(self.repo.dir, "rev-parse", "HEAD")
+
+    def hook(self, command, gh_out="", gh_rc=0, cwd=None):
+        env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}",
+                   FAKE_GH_OUT=gh_out, FAKE_GH_RC=str(gh_rc))
+        return run_hook(bash(command, cwd or self.repo.dir), self.repo.dir, env)
+
+    def pr(self, oid, branch="flow/demo"):
+        return json.dumps({"headRefName": branch, "headRefOid": oid})
+
+    # gh pr create
+
+    def test_create_refused_with_an_uncommitted_task_folder(self):
+        self.record("reporting")
+        r = self.hook("gh pr create -t x -b y")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn(str(self.TASK), r.stderr)
+
+    def test_create_refused_until_pushed(self):
+        self.record("reporting")
+        self.commit()
+        r = self.hook("gh pr create -t x -b y")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("isn't pushed", r.stderr)
+        git(self.repo.dir, "push", "-q", "-u", "origin", "flow/demo")
+        self.assertEqual(self.hook("gh pr create -t x -b y").returncode, 0)
+        self.repo.write("src/a.py", "x")
+        self.commit()
+        r = self.hook("gh pr create -H flow/demo -t x")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("ahead", r.stderr)
+
+    def test_create_on_a_branch_no_task_claims(self):
+        git(self.repo.dir, "checkout", "-q", "-b", "other")
+        self.assertEqual(self.hook("gh pr create -t x -b y").returncode, 0)
+
+    # gh pr merge
+
+    def test_merge_refused_until_the_record_is_complete(self):
+        self.record("reporting")
+        oid = self.commit()
+        r = self.hook("gh pr merge 7 --squash", self.pr(oid))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("'reporting'", r.stderr)
+        self.record("complete")
+        oid = self.commit()
+        r = self.hook("gh pr merge 7 --squash", self.pr(oid))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("gate 2", r.stderr)
+        self.record("complete", self.GATE2)
+        oid = self.commit()
+        self.assertEqual(self.hook("gh pr merge 7 --squash", self.pr(oid)).returncode, 0)
+
+    def test_merge_checks_the_pushed_head_not_the_working_tree(self):
+        self.record("wind-down", self.GATE2)
+        oid = self.commit()
+        self.record("complete", self.GATE2)  # written, not committed
+        r = self.hook("gh pr merge", self.pr(oid))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("'wind-down'", r.stderr)
+
+    def test_merge_refused_when_the_folder_never_reached_the_pr(self):
+        self.repo.write("src/a.py", "x")
+        oid = self.commit()
+        self.record("complete", self.GATE2)  # untracked
+        r = self.hook("gh pr merge 7", self.pr(oid))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("never committed", r.stderr)
+
+    def test_merge_refused_when_the_head_isnt_here(self):
+        self.record("complete", self.GATE2)
+        self.commit()
+        r = self.hook("gh pr merge 7", self.pr("deadbeef" * 5))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("fetch", r.stderr)
+
+    def test_merge_allowed_when_gh_fails_or_no_task_claims_it(self):
+        self.record("reporting")
+        oid = self.commit()
+        self.assertEqual(self.hook("gh pr merge 7", "", gh_rc=1).returncode, 0)
+        self.assertEqual(self.hook("gh pr merge 7", "not json").returncode, 0)
+        self.assertEqual(self.hook("gh pr merge 7", self.pr(oid, "other")).returncode, 0)
+
+    def test_merge_allowed_when_gh_is_missing(self):
+        self.record("reporting")
+        self.commit()
+        bare = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, bare, ignore_errors=True)
+        for tool in ("git", "python3"):
+            (bare / tool).symlink_to(shutil.which(tool))
+        env = dict(os.environ, PATH=str(bare))
+        r = run_hook(bash("gh pr merge 7", self.repo.dir), self.repo.dir, env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_force_lets_a_merge_through(self):
+        self.record("reporting")
+        oid = self.commit()
+        p = self.repo.dir / self.TASK / "workflow.md"
+        p.write_text(p.read_text().replace("phase: reporting", "phase: reporting\nforce: true"))
+        self.assertEqual(self.hook("gh pr merge 7", self.pr(oid)).returncode, 0)
+
+    # git merge (local)
+
+    def test_local_merge_holds_the_ref_to_the_record(self):
+        self.record("wind-down", self.GATE2)
+        self.commit()
+        git(self.repo.dir, "checkout", "-q", "main")
+        r = self.hook("git merge --no-ff flow/demo")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("'wind-down'", r.stderr)
+        git(self.repo.dir, "checkout", "-q", "flow/demo")
+        self.record("complete", self.GATE2)
+        self.commit()
+        git(self.repo.dir, "checkout", "-q", "main")
+        self.assertEqual(self.hook("git merge --no-ff flow/demo").returncode, 0)
+        self.assertEqual(self.hook("git merge --abort").returncode, 0)
 
 
 if __name__ == "__main__":

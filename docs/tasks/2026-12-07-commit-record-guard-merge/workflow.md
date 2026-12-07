@@ -14,7 +14,7 @@ updated: 2026-12-07
 ---
 
 ## Next action
-Implementation: plan task 2, the record checks (new hooks/flow_record.py) wired into flow_validate.check_shell.
+Implementation: plan task 3, skills commit the task folder at each phase change (+ templates/tracker-sync.md, tests/test_skills.py).
 
 Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setup: none configured. Verify `python3 -m unittest discover tests && node --test tests/herdr/*.test.mjs && claude plugin test . && python3 scripts/check_version_bump.py`: pass (259 unittest, 38 node, plugin test ok, version 0.15.0 consistent).
 
@@ -35,7 +35,7 @@ Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setu
 
 ## Progress
 - [x] 1. Shell reader — `pr_actions` in hooks/flow_shell.py
-- [ ] 2. Record checks + validator wiring — hooks/flow_record.py
+- [x] 2. Record checks + validator wiring — hooks/flow_record.py
 - [ ] 3. Skills commit at each phase change
 - [ ] 4. Docs + bump
 

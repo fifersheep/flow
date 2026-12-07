@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: plan-review
+phase: implementation
 branch: flow/commit-record-guard-merge
 worktree: .worktrees/flow/commit-record-guard-merge
 created: 2026-12-07
@@ -14,7 +14,7 @@ updated: 2026-12-07
 ---
 
 ## Next action
-Plan review: run the flow-plan-critic once on plan.md, revise for blocking findings, then hold at gate 1 for the user's approval.
+Implementation: plan task 1, the shell reader (`pr_actions` in hooks/flow_shell.py).
 
 Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setup: none configured. Verify `python3 -m unittest discover tests && node --test tests/herdr/*.test.mjs && claude plugin test . && python3 scripts/check_version_bump.py`: pass (259 unittest, 38 node, plugin test ok, version 0.15.0 consistent).
 
@@ -30,9 +30,14 @@ Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setu
 - 2026-12-07 mode: full (confirmed by user) — changes what the validator blocks; shell reading and wind-down ordering need research
 - 2026-12-07 Q: merge guard reads @{u} or the PR head? A: the PR head, via `gh pr view --json headRefName,headRefOid`; fails open if gh fails
 - 2026-12-07 Q: commit the task folder only at setup + implement, or at every phase change? A: every phase change; implementation ticks Progress before each code commit
+- 2026-12-07 plan critic: no blocking findings; 13 advisories taken (push before PR create, deferred-merge path, no post-merge record write, GH_REPO, lost cwd, force copies, test harness env, skill-text test, docs)
+- 2026-12-07 gate 1: plan approved by user
 
 ## Progress
-<!-- replace this comment with one checkbox per plan task; keep this heading (never add a second ## Progress) -->
+- [ ] 1. Shell reader — `pr_actions` in hooks/flow_shell.py
+- [ ] 2. Record checks + validator wiring — hooks/flow_record.py
+- [ ] 3. Skills commit at each phase change
+- [ ] 4. Docs + bump
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->

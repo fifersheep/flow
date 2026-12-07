@@ -64,6 +64,10 @@ The validator can't check these, so the skills say them:
 - **Between the gates the skills are advisory.** During implementation,
   `workflow.md` can fall behind the code; the fix is editing `phase:` by
   hand, which is one line.
+- **The merge check only sees merges Claude runs.** A merge in GitHub's
+  web UI, `git push origin flow/x:main`, `git pull origin flow/x`, or a
+  `## on` command that merges (it runs from a PostToolUse hook, not the Bash
+  tool) goes around it. Merging from the CLI is the supported path.
 - **A validator bug could block real work.** `force: true` in a task's
   frontmatter turns the validator off for that task. It's for the user only:
   no skill may tell the model to set it. The validator stays small and

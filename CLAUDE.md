@@ -6,7 +6,8 @@ PreToolUse hook rather than by prompt discipline. See README.md for usage and
 `docs/design.md` for why it's built that way.
 
 Layout: `skills/` (phase skills), `agents/` (subagents), `hooks/` (the
-validator and its shell-command reader `flow_shell.py`, the snapshot script,
+validator, its shell-command reader `flow_shell.py` and its PR-step checks
+`flow_record.py`, the snapshot script,
 the worktree opener, the Herdr bridge `flow_herdr.py` (splits and terminal
 labels), and the display mod in `hooks/mod/`), `herdr/flow/` (the Herdr app's flow
 panel and board tabs, a Herdr mod), `types/` (the mod's state contract), `templates/` (files the

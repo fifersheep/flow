@@ -63,6 +63,33 @@ It's a heuristic, not a sandbox: a path in a variable, a script file, `xargs`,
 parse is allowed. `force: true` in the frontmatter switches the validator off
 for that task.
 
+### The task record at the PR
+
+The skills commit the task folder at every phase change, and implementation
+commits each Progress tick with the code it ticks, so the record is never
+more than a phase behind the branch. `hooks/flow_record.py` holds the PR
+steps to it. The same reading finds them in a command (`cd X &&`, `env`,
+`bash -c`):
+
+- `gh pr create` for a branch a task claims (`--head`, or the branch checked
+  out) is refused while the task folder has uncommitted or untracked files,
+  or while the branch has no upstream or is ahead of it. Claude's shell
+  can't answer gh's push prompt, so the skills push first.
+- `gh pr merge [<number> | <url> | <branch>]` asks `gh pr view` for the PR's
+  head commit and reads the task record there, matched on `branch:`. It's
+  refused unless that record says `phase: complete` and has a dated
+  `gate 2:` line; when a task in a local checkout claims the branch but the
+  head commit has no record for it (the folder was never committed); and
+  when the head commit isn't in the clone (fetch, then merge).
+- `git merge <ref>`, the lite-mode local merge, gets the same check at
+  `<ref>`.
+
+A branch no task claims isn't flow's, and passes. So does a PR in another
+repo (`-R`, `GH_REPO=`), and anything the check can't find out: no `gh`, no
+network, a git error. `force: true` in the record at the head, or in any
+local copy of it, lets the merge through. The check reads the head when the
+command runs; a push between that and the merge isn't seen.
+
 ## Tracker sync
 
 With `tracker:` in `.flow.md` and a `ticket-id:` on the task, flow moves the

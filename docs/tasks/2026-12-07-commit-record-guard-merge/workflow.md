@@ -37,7 +37,7 @@ Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setu
 - [x] 1. Shell reader — `pr_actions` in hooks/flow_shell.py
 - [x] 2. Record checks + validator wiring — hooks/flow_record.py
 - [x] 3. Skills commit at each phase change
-- [ ] 4. Docs + bump
+- [x] 4. Docs + bump
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->

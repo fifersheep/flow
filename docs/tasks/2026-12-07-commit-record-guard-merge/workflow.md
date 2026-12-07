@@ -41,3 +41,4 @@ Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setu
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->
+- 2026-12-07 local `git merge` guard narrowed (review advisory 1): it now applies only when the receiving branch isn't one a task claims, so catching up with a task branch's own remote or stacking isn't refused. The receiving branch is the one a `git checkout`/`git switch` earlier in the same command moved to (else the one checked out), so `git checkout main && git merge flow/x` is still held. `pr_actions` tuples gained a 4th field (`into`).

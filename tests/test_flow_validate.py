@@ -608,7 +608,26 @@ class TestRecordGuard(unittest.TestCase):
         p.write_text(p.read_text().replace("phase: reporting", "phase: reporting\nforce: true"))
         self.assertEqual(self.hook("gh pr merge 7", self.pr(oid)).returncode, 0)
 
+    def test_force_in_the_record_at_the_head(self):
+        text = wf("reporting").replace("branch: main", "branch: flow/demo\nforce: true")
+        self.repo.write(self.TASK / "workflow.md", text)
+        oid = self.commit()
+        self.assertEqual(self.hook("gh pr merge 7", self.pr(oid)).returncode, 0)
+
     # git merge (local)
+
+    def test_local_merge_into_a_task_branch_isnt_held(self):
+        self.record("implementation")
+        self.commit()
+        git(self.repo.dir, "push", "-q", "-u", "origin", "flow/demo")
+        self.assertEqual(self.hook("git merge origin/flow/demo").returncode, 0)
+
+    def test_local_merge_after_switching_in_the_same_command(self):
+        self.record("wind-down", self.GATE2)
+        self.commit()
+        r = self.hook("git checkout main && git merge --no-ff flow/demo")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("'wind-down'", r.stderr)
 
     def test_local_merge_holds_the_ref_to_the_record(self):
         self.record("wind-down", self.GATE2)

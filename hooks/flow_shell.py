@@ -402,15 +402,17 @@ GIT_MERGE_NO_REF = {"--abort", "--continue", "--quit", "--skip"}
 
 
 def pr_actions(command, cwd):
-    """[(kind, ref, cwd)] for each PR step the command takes: ("create",
+    """[(kind, ref, cwd, into)] for each PR step the command takes: ("create",
     head branch or None, …), ("merge", PR number/url/branch or None, …),
-    ("git-merge", ref, …). A PR in another repo (-R, GH_REPO=), a cwd the
-    reading lost, or a command it can't parse yields nothing."""
+    ("git-merge", ref, …, the branch an earlier `git checkout`/`git switch`
+    in the command moved to, else None). A PR in another repo (-R,
+    GH_REPO=), a cwd the reading lost, or a command it can't parse yields
+    nothing."""
     try:
         commands = list(simple(command, cwd))
     except (ValueError, IndexError):
         return []
-    out = []
+    out, switched = [], {}
     for words, assigns, redirects, at, bodies in commands:
         if not words:
             continue
@@ -421,11 +423,18 @@ def pr_actions(command, cwd):
         elif at is None:
             continue
         elif name == "gh" and not any(a.startswith("GH_REPO=") for a in assigns):
-            out += gh_action(args, str(at))
+            out += [(kind, ref, here, None) for kind, ref, here in gh_action(args, str(at))]
         elif name == "git":
             sub, rest, here = git_command(args, at)
-            if sub == "merge" and here is not None and not GIT_MERGE_NO_REF & set(rest):
-                out += [("git-merge", ref, str(here))
+            if here is None:
+                continue
+            if sub in ("checkout", "switch") and "--" not in rest:
+                made = flag_value(rest, ("-b", "-B", "-c", "-C", "--orphan"))
+                moved = made or next(iter(operands(rest)), None)
+                if moved:
+                    switched[str(here)] = moved
+            elif sub == "merge" and not GIT_MERGE_NO_REF & set(rest):
+                out += [("git-merge", ref, str(here), switched.get(str(here)))
                         for ref in operands(rest, GIT_MERGE_VALUES)]
     return out
 

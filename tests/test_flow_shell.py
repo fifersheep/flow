@@ -235,15 +235,14 @@ class TestParsing(ShellCase):
         self.assertEqual(self.w("for f in *.py; do rm $f; done"), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestPrActions(ShellCase):
     """The PR and merge commands the validator holds to the task record."""
     def a(self, command):
         return [(kind, ref, str(Path(at).relative_to(self.cwd)) if Path(at) != self.cwd else ".")
-                for kind, ref, at in pr_actions(command, str(self.cwd))]
+                for kind, ref, at, _ in pr_actions(command, str(self.cwd))]
+
+    def into(self, command):
+        return [into for *_, into in pr_actions(command, str(self.cwd))]
 
     def test_merge_selectors(self):
         self.assertEqual(self.a("gh pr merge"), [("merge", None, ".")])
@@ -271,7 +270,7 @@ class TestPrActions(ShellCase):
         for cmd in ("gh pr view 12", "gh pr list", "gh pr merge --disable-auto 12",
                     "gh pr merge -R o/r 12", "gh pr merge --repo=o/r 12",
                     "GH_REPO=o/r gh pr merge 12", "env GH_REPO=o/r gh pr create -t x",
-                    "git merge --abort", "git merge --continue", "git merge-base a b",
+                    "git merge --abort", "git merge --continue", "git merge --quit", "git merge-base a b",
                     "git log --merges", "gh pr merge --help", "echo gh pr merge",
                     "cd - && gh pr merge 3", "cd $X && git merge flow/x"):
             self.assertEqual(self.a(cmd), [], cmd)
@@ -283,3 +282,14 @@ class TestPrActions(ShellCase):
         self.assertEqual(self.a("git commit -m \"$(cat <<'EOF'\ngh pr merge 9\nEOF\n)\" && gh pr merge 2"),
                          [("merge", "2", ".")])
         self.assertEqual(self.a("gh pr merge 'unclosed"), [])
+
+    def test_the_branch_a_local_merge_goes_into(self):
+        self.assertEqual(self.into("git merge flow/x"), [None])
+        self.assertEqual(self.into("git checkout main && git merge flow/x"), ["main"])
+        self.assertEqual(self.into("git switch -c tmp && git merge flow/x"), ["tmp"])
+        self.assertEqual(self.into("git checkout -- a.py; git merge flow/x"), [None])
+        self.assertEqual(self.into("gh pr merge 3"), [None])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -35,8 +35,9 @@ def git(root, *args):
     return r.stdout if r is not None and r.returncode == 0 else None
 
 
-def problem(kind, ref, cwd):
-    """Why the PR step pr_actions read is refused, or None."""
+def problem(kind, ref, cwd, into=None):
+    """Why the PR step pr_actions read is refused, or None. into: the branch
+    the command switches to before a git merge, else the one checked out."""
     root = checkout_root(cwd)
     if root is None:
         return None
@@ -45,7 +46,7 @@ def problem(kind, ref, cwd):
     if kind == "merge":
         return merge_problem(root, ref)
     if kind == "git-merge":
-        return git_merge_problem(root, ref)
+        return git_merge_problem(root, ref, into)
     return None
 
 
@@ -93,7 +94,8 @@ def create_problem(root, head):
     ahead = git(wt, "rev-list", "--count", f"{branch}@{{u}}..{branch}")
     if ahead and ahead.strip() != "0":
         return (f"branch {branch} is {ahead.strip()} commit(s) ahead of its "
-                f"upstream — push before opening its PR")
+                f"upstream — push it (git push -u origin {branch}) before "
+                f"opening its PR")
     return None
 
 
@@ -111,10 +113,13 @@ def merge_problem(root, selector):
     return record_problem(root, oid, branch, f"the PR's head ({branch})")
 
 
-def git_merge_problem(root, ref):
+def git_merge_problem(root, ref, into=None):
     oid = (git(root, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}") or "").strip()
     if not oid:
         return None  # git merge will say so itself
+    into = into or (git(root, "branch", "--show-current") or "").strip()
+    if into and claims(root, into)[0]:
+        return None  # into a task's own branch: catching up, or stacking
     names = [ref.removeprefix("refs/heads/")]
     remotes = (git(root, "remote") or "").split()
     first, _, rest = names[0].partition("/")

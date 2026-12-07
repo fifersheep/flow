@@ -188,8 +188,8 @@ def check_shell(payload):
         if why:
             return block(f"{why}; this command writes "
                          f"{target.relative_to(root)} (via {how})")
-    for kind, ref, at in pr_actions(command, cwd):
-        why = record_problem(kind, ref, at)
+    for kind, ref, at, into in pr_actions(command, cwd):
+        why = record_problem(kind, ref, at, into)
         if why:
             return block(why)
     return 0

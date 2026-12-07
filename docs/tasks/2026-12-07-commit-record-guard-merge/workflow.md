@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: reporting
+phase: wind-down
 branch: flow/commit-record-guard-merge
 worktree: .worktrees/flow/commit-record-guard-merge
 created: 2026-12-07
@@ -14,7 +14,7 @@ updated: 2026-12-07
 ---
 
 ## Next action
-Reporting: write report.md from plan, review.md and the outcome evidence; commit the task folder, push, open the PR; then outcome (b): `gh pr merge <n>` piped into this worktree's hook is refused at `reporting`. Hold at gate 2.
+Wind-down: learnings, then set phase: complete, commit the task folder, push; outcome (c): `gh pr merge 21` piped into this worktree's hook is allowed; squash-merge #21; cleanup.
 
 Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setup: none configured. Verify `python3 -m unittest discover tests && node --test tests/herdr/*.test.mjs && claude plugin test . && python3 scripts/check_version_bump.py`: pass (259 unittest, 38 node, plugin test ok, version 0.15.0 consistent).
 
@@ -32,6 +32,7 @@ Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setu
 - 2026-12-07 Q: commit the task folder only at setup + implement, or at every phase change? A: every phase change; implementation ticks Progress before each code commit
 - 2026-12-07 plan critic: no blocking findings; 13 advisories taken (push before PR create, deferred-merge path, no post-merge record write, GH_REPO, lost cwd, force copies, test harness env, skill-text test, docs)
 - 2026-12-07 gate 1: plan approved by user
+- 2026-12-07 gate 2: merge approved by user (PR #21)
 
 ## Progress
 - [x] 1. Shell reader — `pr_actions` in hooks/flow_shell.py

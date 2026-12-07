@@ -14,7 +14,7 @@ updated: 2026-12-07
 ---
 
 ## Next action
-Implementation: plan task 1, the shell reader (`pr_actions` in hooks/flow_shell.py).
+Implementation: plan task 2, the record checks (new hooks/flow_record.py) wired into flow_validate.check_shell.
 
 Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setup: none configured. Verify `python3 -m unittest discover tests && node --test tests/herdr/*.test.mjs && claude plugin test . && python3 scripts/check_version_bump.py`: pass (259 unittest, 38 node, plugin test ok, version 0.15.0 consistent).
 
@@ -34,7 +34,7 @@ Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setu
 - 2026-12-07 gate 1: plan approved by user
 
 ## Progress
-- [ ] 1. Shell reader — `pr_actions` in hooks/flow_shell.py
+- [x] 1. Shell reader — `pr_actions` in hooks/flow_shell.py
 - [ ] 2. Record checks + validator wiring — hooks/flow_record.py
 - [ ] 3. Skills commit at each phase change
 - [ ] 4. Docs + bump

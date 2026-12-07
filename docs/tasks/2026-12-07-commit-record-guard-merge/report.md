@@ -40,7 +40,11 @@ Outcome, using real payloads piped into this worktree's `hooks/flow_validate.py`
     gh pr merge --squash  (no PR yet; gh fails)     → exit 0  (fails open)
     git merge origin/main (on the task branch)      → exit 0  (into a task branch: not held)
 
-Steps (b) and (c) of the plan's outcome check, `gh pr merge` against this PR at `reporting` and then at `complete`, run once the PR is open, at gate 2 and at wind-down.
+Outcome (b), against this PR (#21) with its record at `reporting` (head 10299cd):
+
+    gh pr merge 21 --squash --delete-branch         → exit 2  "the task record at the PR's head (flow/commit-record-guard-merge) says task 'commit-record-guard-merge' is in phase 'reporting' — finish wind-down first: set phase: complete, commit the task folder, push, then merge"
+
+Outcome (c), the same payload once wind-down has committed and pushed `phase: complete`, runs at wind-down.
 
 This session runs the installed 0.15.0 hook, so this PR's own merge is not itself evidence of the guard.
 

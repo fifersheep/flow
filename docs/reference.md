@@ -82,7 +82,10 @@ steps to it. The same reading finds them in a command (`cd X &&`, `env`,
   head commit has no record for it (the folder was never committed); and
   when the head commit isn't in the clone (fetch, then merge).
 - `git merge <ref>`, the lite-mode local merge, gets the same check at
-  `<ref>`.
+  `<ref>` when the branch receiving it is one no task claims (the default
+  branch, in practice; a `git checkout main &&` earlier in the command
+  counts). Merging into a task's own branch, to catch up with its remote or
+  to stack on another task, isn't held.
 
 A branch no task claims isn't flow's, and passes. So does a PR in another
 repo (`-R`, `GH_REPO=`), and anything the check can't find out: no `gh`, no

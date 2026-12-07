@@ -1,0 +1,51 @@
+"""The skills keep the task record inline: each phase commits its task folder
+when it advances, implementation commits the tick with the code, and the
+record is pushed before the PR steps the validator checks (flow_record)."""
+import re
+import unittest
+from pathlib import Path
+
+SKILLS = Path(__file__).resolve().parent.parent / "skills"
+PHASE_SKILLS = ("flow-start", "flow-research", "flow-plan", "flow-implement",
+                "flow-review", "flow-report", "flow-wrap")
+FOLDER_COMMIT = re.compile(r'git commit -m "[^"]+" -- <task dir>')
+
+
+def skill(name):
+    return (SKILLS / name / "SKILL.md").read_text()
+
+
+class TestRecordStaysInline(unittest.TestCase):
+    def test_every_phase_commits_its_task_folder(self):
+        for name in PHASE_SKILLS:
+            self.assertRegex(skill(name), FOLDER_COMMIT, name)
+
+    def test_a_tick_rides_in_the_commit_with_the_code(self):
+        text = skill("flow-implement")
+        tick, commit = text.index("3. Tick the task"), text.index("4. Commit the code and the tick")
+        self.assertLess(tick, commit)
+        self.assertNotIn("add the commit sha", text)
+
+    def test_push_before_the_pr_and_the_merge(self):
+        report, wrap = skill("flow-report"), skill("flow-wrap")
+        self.assertLess(report.index("git push -u origin"), report.index("gh pr create", report.index("First")))
+        close = wrap.index("Close the record on the branch")
+        self.assertLess(close, wrap.index("git push", close))
+        self.assertLess(wrap.index("git push", close), wrap.index("3. **Merge**"))
+
+    def test_nothing_writes_the_record_after_the_merge(self):
+        wrap = skill("flow-wrap")
+        merge = wrap[wrap.index("3. **Merge**"):wrap.index("4. **Cleanup")]
+        self.assertNotIn("record `tracker-synced`", merge)
+        self.assertIn("never write it to\n   workflow.md", merge)
+        self.assertIn("`merged` is the exception",
+                      (SKILLS.parent / "templates" / "tracker-sync.md").read_text())
+
+    def test_a_deferred_merge_completes_the_record_right_before_merging(self):
+        wrap = skill("flow-wrap")
+        self.assertNotIn("leave `phase: wind-down` until they actually merge", wrap)
+        self.assertIn("Merge deferred?", wrap)
+
+
+if __name__ == "__main__":
+    unittest.main()

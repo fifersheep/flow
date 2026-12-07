@@ -1,6 +1,6 @@
 ---
 name: flow-wrap
-description: Flow phase 8 (wind-down; also the lite-mode wrap). Normally invoked via /flow. Learnings capture + marks the task complete ON THE BRANCH, then merge + cleanup — so the completion marker rides in the original PR, never a follow-up.
+description: Flow phase 8 (wind-down; also the lite-mode wrap). Normally invoked via /flow. Learnings capture + marks the task complete ON THE BRANCH, pushes, then merge + cleanup — so the completion marker rides in the original PR, never a follow-up.
 ---
 
 # Flow — wrap
@@ -12,10 +12,11 @@ Gate 2 hasn't run yet — run it first, in miniature:
    changed, verify output (pasted, run per the plugin's
    `templates/platforms.md`; with `## platforms`, its `scope:` line and the
    platforms skipped), deviations if any.
-2. Open the PR (or present the local merge) as in flow-report step 2.
+2. Open the PR (or present the local merge) as in flow-report step 2 —
+   commit the task folder and push first.
 3. Ask approve-merge / request-changes. On approval append
    `- YYYY-MM-DD gate 2: merge approved by user`, THEN set
-   `phase: wind-down`.
+   `phase: wind-down` and commit the task folder (`git add <task dir> && git commit -m "<slug>: gate 2" -- <task dir>`; nothing to commit is fine).
 
 ## Wind-down (both modes)
 
@@ -30,25 +31,33 @@ all rides in the original PR. Never open a separate "mark complete" follow-up PR
    outcome; never invent one. Repo-file learnings (e.g. CLAUDE.md) are committed
    to the branch; memory lives outside the repo.
 2. **Close the record on the branch.** Set `phase: complete`, final `updated`
-   bump, and commit ALL wind-down repo changes (approved learnings + this marker)
-   to the task branch. This is the last commit before the merge, so the PR
-   carries the finished task record. (If the user deferred the merge, still
-   commit this, but leave `phase: wind-down` until they actually merge.)
+   bump, and commit ALL wind-down repo changes (approved learnings + this
+   marker) to the task branch — commit the task folder (`git add <task dir> && git commit -m "<slug>: complete" -- <task dir>`; nothing to commit is fine), plus
+   the learnings' files — then push (`git push`; no remote → no push). This is
+   the last commit before the merge, so the PR carries the finished task
+   record. The validator reads the record at the PR's head (or at the branch,
+   for a local merge) and refuses the merge until it says `complete` with a
+   gate-2 line: an unpushed marker is a refused merge.
+   **Merge deferred?** Commit the learnings, leave `phase: wind-down`, and skip
+   to cleanup without removing the worktree. When the user does merge, do this
+   step then — set `complete`, commit, push — right before the merge.
 3. **Merge** per the gate-2 decision (merge PR / local merge to the default
    branch) — the PR now includes the learnings and the completion marker. If the
    user chose not to merge yet, skip the merge and go to cleanup. Once the merge
    has landed, move the ticket to the `merged` status per the plugin's
-   `templates/tracker-sync.md` and record `tracker-synced`. No merge → no move;
-   the ticket stays where it is.
+   `templates/tracker-sync.md` and announce the result — never write it to
+   workflow.md: the record closed with the merge, and a write after it is the
+   follow-up commit this order exists to avoid. No merge → no move; the
+   ticket stays where it is.
 4. **Cleanup.** `git status` must be clean; remove the worktree if one was
    created; delete the merged branch if the user agrees; verify nothing
    uncommitted is stranded. The task folder stays forever as the record.
 5. **Tracker drift check.** With a tracker configured and a merge landed,
-   `tracker-synced` must now equal the `merged` status. Anything else — an
-   earlier sync that failed, a status renamed mid-task — is reported to the
-   user as a one-line "ticket <id> is at <X>, expected <Y> — move it by hand"
-   at wind-down, alongside the artifact paths. This is the last chance to
-   catch it, so never skip it and never silently "fix" it by re-writing
-   `tracker-synced` without a successful move.
+   the `merged` move must have succeeded, and `tracker-synced` must have said
+   `pr-open` before it. Anything else — an earlier sync that failed, a status
+   renamed mid-task, the `merged` move failing — is reported to the user as a
+   one-line "ticket <id> is at <X>, expected <Y> — move it by hand" at
+   wind-down, alongside the artifact paths. This is the last chance to catch
+   it, so never skip it.
 
 Announce completion with the artifact paths and any drift note.

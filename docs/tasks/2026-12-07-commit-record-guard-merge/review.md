@@ -24,5 +24,14 @@ None.
 | Docs | MET | README, reference "The task record at the PR", design Known limits, CLAUDE.md layout |
 | 0.16.0, verify green | MET | `check_version_bump.py main` → 0.15.0 → 0.16.0; 280 tests OK |
 
+## Outcome verification (this repo, real gh, this worktree's hook)
+- `gh pr create` with a stray `scratch.txt` in the task folder → exit 2, "has uncommitted changes in docs/tasks/2026-12-07-commit-record-guard-merge … ?? …/scratch.txt".
+- `gh pr create`, folder clean, branch unpushed → exit 2, "branch flow/commit-record-guard-merge isn't pushed — push it (git push -u origin …)".
+- `git merge --no-ff flow/commit-record-guard-merge` from the main checkout → exit 2, "the task record at flow/commit-record-guard-merge says … phase 'code-review' — finish wind-down first".
+- `git checkout main && git merge flow/commit-record-guard-merge` from the worktree → exit 2, same message (the switch in the command counts).
+- `gh pr merge --squash` before a PR exists (gh fails) → exit 0 (fails open).
+- `git merge origin/main` on the task branch → exit 0 (into a task branch: not held).
+- Re-verify after fixes: unittest OK, node ok, plugin test ok, `check_version_bump.py main` → 0.15.0 → 0.16.0. `verify-app`: none configured, so the runs above are the outcome evidence.
+
 ## Checked
 Full diff and scope (every file maps to plan tasks 1–4); `flow_record.py` in full; the `simple()` refactor's effect on `writes()`; gate-2 regex agrees with the state machine's; skill ordering (tick → commit, commit → push → `gh pr create`, complete → commit → push → merge; no write after the merge); scratch-repo probes piped into this worktree's hook.

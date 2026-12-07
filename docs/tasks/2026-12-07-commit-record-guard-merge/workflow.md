@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: code-review
+phase: reporting
 branch: flow/commit-record-guard-merge
 worktree: .worktrees/flow/commit-record-guard-merge
 created: 2026-12-07
@@ -14,7 +14,7 @@ updated: 2026-12-07
 ---
 
 ## Next action
-Code review: dispatch flow-reviewer on main...HEAD against plan.md, write review.md, then outcome verification (pipe gh pr create / gh pr merge payloads into this worktree's hook). Verify after implementation: scope: none (no platforms configured) — pass (280 unittest, node ok, plugin test ok, 0.16.0 consistent and ahead of main).
+Reporting: write report.md from plan, review.md and the outcome evidence; commit the task folder, push, open the PR; then outcome (b): `gh pr merge <n>` piped into this worktree's hook is refused at `reporting`. Hold at gate 2.
 
 Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setup: none configured. Verify `python3 -m unittest discover tests && node --test tests/herdr/*.test.mjs && claude plugin test . && python3 scripts/check_version_bump.py`: pass (259 unittest, 38 node, plugin test ok, version 0.15.0 consistent).
 

@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: research
+phase: planning
 branch: flow/commit-record-guard-merge
 worktree: .worktrees/flow/commit-record-guard-merge
 created: 2026-12-07
@@ -14,7 +14,7 @@ updated: 2026-12-07
 ---
 
 ## Next action
-Research: how flow_shell reads commands (to spot `gh pr create`, `gh pr merge`, a local `git merge`), where the skills commit, and how wind-down orders commit → push → merge so the guard can see `phase: complete` at `@{u}`. Write research.md.
+Planning: write plan.md from research.md (a shell reader for `gh pr create` / `gh pr merge` / `git merge`; the validator's record checks against the PR head via `gh pr view`; skills commit the task folder at every phase change, wind-down pushes before merging; docs; minor bump), then run the plan critic.
 
 Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setup: none configured. Verify `python3 -m unittest discover tests && node --test tests/herdr/*.test.mjs && claude plugin test . && python3 scripts/check_version_bump.py`: pass (259 unittest, 38 node, plugin test ok, version 0.15.0 consistent).
 
@@ -28,6 +28,8 @@ Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setu
 - 2026-12-07 Q: CI check for merges made in GitHub's web UI? A: no — the user merges from the CLI, preferably always
 - 2026-12-07 Q: guard lite mode's local `git merge` too? A: yes
 - 2026-12-07 mode: full (confirmed by user) — changes what the validator blocks; shell reading and wind-down ordering need research
+- 2026-12-07 Q: merge guard reads @{u} or the PR head? A: the PR head, via `gh pr view --json headRefName,headRefOid`; fails open if gh fails
+- 2026-12-07 Q: commit the task folder only at setup + implement, or at every phase change? A: every phase change; implementation ticks Progress before each code commit
 
 ## Progress
 <!-- replace this comment with one checkbox per plan task; keep this heading (never add a second ## Progress) -->

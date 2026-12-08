@@ -26,7 +26,8 @@ Write `plan.md` in the task folder from the plugin's `templates/plan.md`:
 - **Out of scope** + **Verification** (machine commands AND how to drive the
   app/feature end-to-end).
 
-Then set `phase: plan-review`, update `Next action`.
+Then set `phase: plan-review`, update `Next action`, and
+commit the task folder (`git add <task dir> && git commit -m "<slug>: plan" -- <task dir>`; nothing to commit is fine).
 
 ## Phase 4: gated review
 
@@ -42,8 +43,9 @@ Then set `phase: plan-review`, update `Next action`.
    approval is informed. Revisions loop back to the user, not to the critic.
 3. **On approval** (never before): append to the decision log
    `- YYYY-MM-DD gate 1: plan approved by user`, set
-   `phase: implementation`, update `updated` + `Next action`, announce, and
-   invoke the `flow-implement` skill.
+   `phase: implementation`, update `updated` + `Next action`,
+   commit the task folder (`git add <task dir> && git commit -m "<slug>: gate 1" -- <task dir>`; nothing to commit is fine), announce, and invoke the
+   `flow-implement` skill.
 
 The validator blocks `phase: implementation` without the gate-1 line and
 without a filled Assumptions section in plan.md, and blocks all code edits

@@ -13,7 +13,8 @@ from pathlib import Path
 
 from flow_common import (CHAINS, GATES, artifacts_dir, checkout_root,
                          find_project_root, parse_frontmatter)
-from flow_shell import writes
+from flow_record import problem as record_problem
+from flow_shell import pr_actions, writes
 LOCKED_PHASES = {"setup", "research", "planning", "plan-review", "reporting"}
 COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 ASSUMPTIONS_RE = re.compile(r"^##\s+Assumptions\b[^\n]*\n(.*?)(?=^##\s|\Z)",
@@ -174,10 +175,12 @@ def lock_reason(target, root, adir):
 def check_shell(payload):
     """The lockdown, for a Bash command: each file the command visibly writes
     (flow_shell reads it off the command) is held to the Write/Edit rule. Paths
-    outside any checkout — /tmp, /dev/null — are never locked."""
+    outside any checkout — /tmp, /dev/null — are never locked. Then the task
+    record, at the PR steps that close a task (flow_record)."""
     cwd = (payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR")
            or os.getcwd())
-    for target, how in writes(payload["tool_input"].get("command", ""), cwd):
+    command = payload["tool_input"].get("command", "")
+    for target, how in writes(command, cwd):
         root = checkout_root(target)
         if root is None:
             continue
@@ -185,6 +188,10 @@ def check_shell(payload):
         if why:
             return block(f"{why}; this command writes "
                          f"{target.relative_to(root)} (via {how})")
+    for kind, ref, at, into in pr_actions(command, cwd):
+        why = record_problem(kind, ref, at, into)
+        if why:
+            return block(why)
     return 0
 
 

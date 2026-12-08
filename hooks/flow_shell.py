@@ -1,10 +1,12 @@
-"""flow_shell: the files a shell command would write, read off the command.
+"""flow_shell: what a shell command would do, read off the command.
 
-The validator's Bash check. It reads a command the way a reviewer would —
+The validator's Bash check. writes() reads a command the way a reviewer would —
 redirects, tee, sed -i / perl -i, mv/cp/rm/touch/mkdir/ln, dd of=, patch,
 git apply / restore / checkout -- <path>, an interpreter one-liner that opens a
 literal path for writing — and lists the paths those would change, resolved
-from the command's own cwd (a `cd X &&` moves it).
+from the command's own cwd (a `cd X &&` moves it). pr_actions() reads the same
+command for the PR steps the task record is checked at: `gh pr create`,
+`gh pr merge` and a local `git merge <ref>`.
 
 It's a heuristic, not a sandbox. A path in a variable, a script file, xargs,
 find -exec or a build tool writes where this can't see; and a command it can't
@@ -41,25 +43,33 @@ def writes(command, cwd):
     """[(path, how)] for each file the command would write, each path
     resolved; [] for a command that can't be parsed."""
     try:
-        text, bodies = strip_heredocs(command)
-        commands = list(simple_commands(tokenize(text)))
+        commands = list(simple(command, cwd))
     except (ValueError, IndexError):
         return []
     out = []
-    for words, redirects in commands:
-        words = unwrap(words)
+    for words, _, redirects, at, bodies in commands:
         for op, target in redirects:
             if op in WRITE_OPS or (op == ">&" and not target.isdigit()
                                    and target != "-"):
-                out.append((resolve(target, cwd), op))
+                out.append((resolve(target, at), op))
+        if words:
+            out += command_writes(words, redirects, at, bodies)
+    return [(p, how) for p, how in out if p is not None]
+
+
+def simple(command, cwd):
+    """(words, assignments, redirects, cwd, heredoc bodies) per simple command,
+    words unwrapped and cwd as the shell has it when that command runs: a
+    `cd X` moves it for the commands after. Raises on an unparseable command."""
+    text, bodies = strip_heredocs(command)
+    for raw, redirects in simple_commands(tokenize(text)):
+        words, assigns = unwrapped(raw)
+        yield words, assigns, redirects, cwd, bodies
         if words[:1] in (["cd"], ["pushd"]):
             if len(words) == 1:
                 cwd = Path.home()
             else:  # `cd -` goes back somewhere unknown, so later paths are too
                 cwd = resolve(words[1], cwd) if words[1] != "-" else None
-        elif words:
-            out += command_writes(words, redirects, cwd, bodies)
-    return [(p, how) for p, how in out if p is not None]
 
 
 def strip_heredocs(command):
@@ -155,16 +165,24 @@ def simple_commands(tokens):
 def unwrap(words):
     """The command under leading assignments, keywords and wrappers:
     `do FOO=1 sudo rm x` is rm. A wrapper's own options go with it."""
-    words = list(words)
+    return unwrapped(words)[0]
+
+
+def unwrapped(words):
+    """unwrap's command, and the NAME=value assignments it stripped."""
+    words, assigns = list(words), []
     while words and (words[0] in KEYWORDS
                      or re.match(r"[A-Za-z_]\w*=", words[0])
                      or os.path.basename(words[0]) in WRAPPERS):
-        if os.path.basename(words.pop(0)) in WRAPPERS:
+        word = words.pop(0)
+        if re.match(r"[A-Za-z_]\w*=", word):
+            assigns.append(word)
+        elif os.path.basename(word) in WRAPPERS:
             while words and words[0].startswith("-"):
                 words.pop(0)
     if words:
         words[0] = os.path.basename(words[0])
-    return words
+    return words, assigns
 
 
 def resolve(path, cwd):
@@ -238,18 +256,23 @@ def command_writes(words, redirects, cwd, bodies):
     if name == "git":
         return git_writes(args, cwd)
     if name in SHELLS or name == "eval":
-        if name == "eval":
-            scripts = [" ".join(args)]
-        else:  # bash -c '…', bash -lc '…', or a script on stdin
-            scripts = [args[i + 1] for i, a in enumerate(args[:-1])
-                       if re.match(r"-[a-z]*c[a-z]*$", a)][:1]
-            scripts = scripts or heredocs(redirects, bodies)
-        return [w for s in scripts for w in writes(s, cwd)]
+        return [w for s in scripts(name, args, redirects, bodies)
+                for w in writes(s, cwd)]
     if INTERPRETER_RE.match(name):
         code = [args[i + 1] for i, a in enumerate(args[:-1]) if a in ("-c", "-e")]
         return at([m.group("path") for s in code + heredocs(redirects, bodies)
                    for rx in INTERPRETER_WRITES for m in rx.finditer(s)])
     return []
+
+
+def scripts(name, args, redirects, bodies):
+    """The script a shell runs: eval's words, `bash -c '…'` / `-lc`, or a
+    script on stdin from a heredoc."""
+    if name == "eval":
+        return [" ".join(args)]
+    found = [args[i + 1] for i, a in enumerate(args[:-1])
+             if re.match(r"-[a-z]*c[a-z]*$", a)][:1]
+    return found or heredocs(redirects, bodies)
 
 
 def heredocs(redirects, bodies):
@@ -325,9 +348,8 @@ def patch_targets(args, cwd):
     return ["."]
 
 
-def git_writes(args, cwd):
-    """git apply, git restore, and git checkout of paths. Branch switches,
-    commits, worktrees and the rest of git are left alone."""
+def git_command(args, cwd):
+    """(subcommand, its args, cwd) under git's own options; `-C DIR` moves cwd."""
     args = list(args)
     while args and args[0].startswith("-"):
         opt = args.pop(0)
@@ -335,9 +357,15 @@ def git_writes(args, cwd):
             cwd = resolve(args.pop(0), cwd)
         elif opt in ("-c", "--git-dir", "--work-tree", "--namespace") and args:
             args.pop(0)
-    if not args:
+    return (args[0], args[1:], cwd) if args else (None, [], cwd)
+
+
+def git_writes(args, cwd):
+    """git apply, git restore, and git checkout of paths. Branch switches,
+    commits, worktrees and the rest of git are left alone."""
+    sub, rest, cwd = git_command(args, cwd)
+    if sub is None:
         return []
-    sub, rest = args[0], args[1:]
     at = lambda paths: [(resolve(p, cwd), f"git {sub}") for p in paths]
     if sub == "apply":
         if GIT_APPLY_READONLY & set(rest) and "--apply" not in rest:
@@ -358,3 +386,83 @@ def git_writes(args, cwd):
         return [(p, how) for p, how in at(operands(rest))
                 if p is not None and p.exists()]
     return []
+
+
+# options that take a value, per command: `gh pr merge -m` is --merge, but
+# `gh pr create -m` is --milestone
+GH_MERGE_VALUES = {"-A", "--author-email", "-b", "--body", "-F", "--body-file",
+                   "-t", "--subject", "--match-head-commit", "-R", "--repo"}
+GH_CREATE_VALUES = {"-a", "--assignee", "-B", "--base", "-b", "--body", "-F",
+                    "--body-file", "-H", "--head", "-l", "--label", "-m",
+                    "--milestone", "-p", "--project", "-r", "--reviewer", "-R",
+                    "--repo", "-T", "--template", "-t", "--title", "--recover"}
+GIT_MERGE_VALUES = {"-m", "--message", "-F", "--file", "-s", "--strategy", "-X",
+                    "--strategy-option", "--into-name"}
+GIT_MERGE_NO_REF = {"--abort", "--continue", "--quit", "--skip"}
+
+
+def pr_actions(command, cwd):
+    """[(kind, ref, cwd, into)] for each PR step the command takes: ("create",
+    head branch or None, …), ("merge", PR number/url/branch or None, …),
+    ("git-merge", ref, …, the branch an earlier `git checkout`/`git switch`
+    in the command moved to, else None). A PR in another repo (-R,
+    GH_REPO=), a cwd the reading lost, or a command it can't parse yields
+    nothing."""
+    try:
+        commands = list(simple(command, cwd))
+    except (ValueError, IndexError):
+        return []
+    out, switched = [], {}
+    for words, assigns, redirects, at, bodies in commands:
+        if not words:
+            continue
+        name, args = words[0], words[1:]
+        if name in SHELLS or name == "eval":
+            out += [a for s in scripts(name, args, redirects, bodies)
+                    for a in pr_actions(s, at)]
+        elif at is None:
+            continue
+        elif name == "gh" and not any(a.startswith("GH_REPO=") for a in assigns):
+            out += [(kind, ref, here, None) for kind, ref, here in gh_action(args, str(at))]
+        elif name == "git":
+            sub, rest, here = git_command(args, at)
+            if here is None:
+                continue
+            if sub in ("checkout", "switch") and "--" not in rest:
+                made = flag_value(rest, ("-b", "-B", "-c", "-C", "--orphan"))
+                moved = made or next(iter(operands(rest)), None)
+                if moved:
+                    switched[str(here)] = moved
+            elif sub == "merge" and not GIT_MERGE_NO_REF & set(rest):
+                out += [("git-merge", ref, str(here), switched.get(str(here)))
+                        for ref in operands(rest, GIT_MERGE_VALUES)]
+    return out
+
+
+def gh_action(args, cwd):
+    if args[:2] == ["pr", "merge"]:
+        kind, values = "merge", GH_MERGE_VALUES
+    elif args[:2] == ["pr", "create"]:
+        kind, values = "create", GH_CREATE_VALUES
+    else:
+        return []
+    rest = args[2:]
+    if (flag_value(rest, ("-R", "--repo")) is not None
+            or {"-h", "--help", "--disable-auto"} & set(rest)):
+        return []
+    if kind == "merge":
+        found = operands(rest, values)
+        return [("merge", found[0] if found else None, cwd)]
+    head = flag_value(rest, ("-H", "--head"))
+    return [("create", head.rpartition(":")[2] if head else None, cwd)]
+
+
+def flag_value(args, names):
+    """The value of the first of names given (`-H x`, `--head=x`), else None."""
+    for i, a in enumerate(args):
+        if a in names and i + 1 < len(args):
+            return args[i + 1]
+        for n in names:
+            if n.startswith("--") and a.startswith(n + "="):
+                return a.partition("=")[2]
+    return None

@@ -13,7 +13,8 @@ work up, and Claude can't edit code until you've approved the plan.
   you approve the plan (gate 1), and refuses skipping a phase. It isn't a line
   in a prompt that a long session can forget.
 - **State lives in the repo.** Each task is a folder with `workflow.md` (phase,
-  decisions, progress, deviations) and `plan.md`. Close the session, compact,
+  decisions, progress, deviations) and `plan.md`, committed at every phase
+  change, so it rides in the task's own PR. Close the session, compact,
   switch machines: `/flow` resumes where the file says.
 - **Plans that say what they assumed.** Gate 1 also requires the plan to list
   its assumptions, so implementation never starts on a guess nobody saw.
@@ -168,6 +169,14 @@ writing a file (a redirect, `tee`, `sed -i`, `mv`/`cp`/`rm`/`touch`,
 `git apply`, `git checkout -- <path>`, a `python -c` that opens a file for
 writing) are held to the same rule. Reads, test runs, git, installs and
 writes outside the repo pass.
+
+The PR steps are held to the task record. `gh pr create` is refused while the
+task folder has uncommitted changes or the branch isn't pushed, and
+`gh pr merge` (or a local `git merge` of the task branch) is refused until the
+record at the commit being merged says `phase: complete` with a gate-2 line.
+So the record lands with the code, never in a follow-up PR. A merge in
+GitHub's web UI, `git push origin flow/x:main`, `git pull origin flow/x`, or
+a `## on` command that merges goes around it.
 
 That reading is a heuristic. A path in a variable, a script, `xargs` or a build
 tool can still change a file, and a command it can't parse is let through. The

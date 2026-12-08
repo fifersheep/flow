@@ -3,7 +3,7 @@ from pathlib import Path
 
 HOOKS = Path(__file__).resolve().parent.parent / "hooks"
 sys.path.insert(0, str(HOOKS))
-from flow_shell import tokenize, writes  # noqa: E402
+from flow_shell import pr_actions, tokenize, writes  # noqa: E402
 
 
 class ShellCase(unittest.TestCase):
@@ -233,6 +233,62 @@ class TestParsing(ShellCase):
         self.assertEqual(self.w("echo x > $OUT"), [])
         self.assertEqual(self.w('echo x > "$(git rev-parse --show-toplevel)/a"'), [])
         self.assertEqual(self.w("for f in *.py; do rm $f; done"), [])
+
+
+class TestPrActions(ShellCase):
+    """The PR and merge commands the validator holds to the task record."""
+    def a(self, command):
+        return [(kind, ref, str(Path(at).relative_to(self.cwd)) if Path(at) != self.cwd else ".")
+                for kind, ref, at, _ in pr_actions(command, str(self.cwd))]
+
+    def into(self, command):
+        return [into for *_, into in pr_actions(command, str(self.cwd))]
+
+    def test_merge_selectors(self):
+        self.assertEqual(self.a("gh pr merge"), [("merge", None, ".")])
+        self.assertEqual(self.a("gh pr merge 12 --squash -d"), [("merge", "12", ".")])
+        self.assertEqual(self.a("gh pr merge --auto -m flow/x"), [("merge", "flow/x", ".")])
+        self.assertEqual(self.a("gh pr merge -t 'Title' -b body -s 7"), [("merge", "7", ".")])
+        self.assertEqual(self.a("gh pr merge https://github.com/o/r/pull/3 --admin"),
+                         [("merge", "https://github.com/o/r/pull/3", ".")])
+
+    def test_create_head(self):
+        self.assertEqual(self.a("gh pr create --title x --body-file /tmp/b.md"),
+                         [("create", None, ".")])
+        self.assertEqual(self.a("gh pr create -H flow/x -t x -b y"), [("create", "flow/x", ".")])
+        self.assertEqual(self.a("gh pr create --head=me:flow/x"), [("create", "flow/x", ".")])
+        self.assertEqual(self.a("gh pr create -r someone -m v1 -t x"), [("create", None, ".")])
+
+    def test_local_merge(self):
+        self.assertEqual(self.a("git merge flow/x"), [("git-merge", "flow/x", ".")])
+        self.assertEqual(self.a("git checkout main && git merge --no-ff -m 'm' flow/x"),
+                         [("git-merge", "flow/x", ".")])
+        self.assertEqual(self.a("git -C src merge origin/flow/x"),
+                         [("git-merge", "origin/flow/x", "src")])
+
+    def test_not_guarded(self):
+        for cmd in ("gh pr view 12", "gh pr list", "gh pr merge --disable-auto 12",
+                    "gh pr merge -R o/r 12", "gh pr merge --repo=o/r 12",
+                    "GH_REPO=o/r gh pr merge 12", "env GH_REPO=o/r gh pr create -t x",
+                    "git merge --abort", "git merge --continue", "git merge --quit", "git merge-base a b",
+                    "git log --merges", "gh pr merge --help", "echo gh pr merge",
+                    "cd - && gh pr merge 3", "cd $X && git merge flow/x"):
+            self.assertEqual(self.a(cmd), [], cmd)
+
+    def test_read_like_the_lockdown(self):
+        self.assertEqual(self.a("cd src && gh pr merge 4"), [("merge", "4", "src")])
+        self.assertEqual(self.a("env FOO=1 gh pr merge 4"), [("merge", "4", ".")])
+        self.assertEqual(self.a("bash -c 'cd src && gh pr create -t x'"), [("create", None, "src")])
+        self.assertEqual(self.a("git commit -m \"$(cat <<'EOF'\ngh pr merge 9\nEOF\n)\" && gh pr merge 2"),
+                         [("merge", "2", ".")])
+        self.assertEqual(self.a("gh pr merge 'unclosed"), [])
+
+    def test_the_branch_a_local_merge_goes_into(self):
+        self.assertEqual(self.into("git merge flow/x"), [None])
+        self.assertEqual(self.into("git checkout main && git merge flow/x"), ["main"])
+        self.assertEqual(self.into("git switch -c tmp && git merge flow/x"), ["tmp"])
+        self.assertEqual(self.into("git checkout -- a.py; git merge flow/x"), [None])
+        self.assertEqual(self.into("gh pr merge 3"), [None])
 
 
 if __name__ == "__main__":

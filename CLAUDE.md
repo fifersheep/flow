@@ -6,7 +6,8 @@ PreToolUse hook rather than by prompt discipline. See README.md for usage and
 `docs/design.md` for why it's built that way.
 
 Layout: `skills/` (phase skills), `agents/` (subagents), `hooks/` (the
-validator and its shell-command reader `flow_shell.py`, the snapshot script,
+validator, its shell-command reader `flow_shell.py` and its PR-step checks
+`flow_record.py`, the snapshot script,
 the worktree opener, the Herdr bridge `flow_herdr.py` (splits and terminal
 labels), and the display mod in `hooks/mod/`), `herdr/flow/` (the Herdr app's flow
 panel and board tabs, a Herdr mod), `types/` (the mod's state contract), `templates/` (files the
@@ -52,6 +53,14 @@ PR. One bump per PR, not one per commit.
     herdr-app check herdr/flow                 # the Herdr panel loads (Herdr installed)
     python3 scripts/check_version_bump.py      # manifests agree
     python3 scripts/check_version_bump.py main # ...and are ahead of main
+
+A hook change isn't live in the session that makes it: Claude Code runs the
+installed plugin's hooks. Show it working by piping a payload into the
+checkout's script, e.g.
+
+    printf '%s' '{"tool_name":"Bash","cwd":"'$PWD'",
+      "tool_input":{"command":"gh pr merge 21"}}' \
+      | python3 hooks/flow_validate.py; echo $?
 
 CI (`.github/workflows/version-bump.yml`) runs the same script on every PR and
 fails it when the version is unchanged or the manifests disagree. Escape hatch,

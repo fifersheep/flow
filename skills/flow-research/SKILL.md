@@ -29,6 +29,7 @@ description: Flow phase 2 (research). Normally invoked via /flow. Codebase recon
    Guard: more than 3 shape-changing questions means the task was never shaped.
    Stop and route the user to `/flow shape` instead of planning a guess.
 5. **Advance.** Update `updated` + `Next action`, set `phase: planning`,
-   announce (reference research.md by path), invoke the `flow-plan` skill.
+   commit the task folder (`git add <task dir> && git commit -m "<slug>: research" -- <task dir>`; nothing to commit is fine), announce (reference research.md by path),
+   invoke the `flow-plan` skill.
 
 Idempotent resume: if research.md already has findings, extend — don't redo.

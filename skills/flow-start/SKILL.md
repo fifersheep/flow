@@ -72,8 +72,11 @@ Argument: a task description, optionally with a ticket ref (e.g. "BEE-93: …").
    ticket to the `start` status per `templates/tracker-sync.md` and record
    `tracker-synced`.
 8. **Advance.** Set `updated`, set `phase: research` (full) or
-   `phase: planning` (lite), write `Next action`, announce the transition,
-   then invoke the `flow-research` or `flow-plan` skill.
+   `phase: planning` (lite), write `Next action`, then
+   commit the task folder (`git add <task dir> && git commit -m "<slug>: setup" -- <task dir>`; nothing to commit is fine).
+   This is the branch's first commit, so the record is tracked from the
+   start and every later phase commits on top of it. Announce the
+   transition, then invoke the `flow-research` or `flow-plan` skill.
 
 Rules: never start on the default branch; never set `force:`; if a workflow.md
 write is blocked by the validator, fix the transition — never work around it.

@@ -36,7 +36,12 @@ reason to guess a near-neighbour.
 
 After a move succeeds, set `tracker-synced:` in workflow.md frontmatter to the
 status just written. That is the record of what the tracker actually says —
-`flow-wrap` compares it against the expected terminal status to catch drift.
+`flow-wrap` checks it was `pr-open` before the merge to catch drift.
+
+`merged` is the exception: it happens after the merge, when the record has
+closed with the code, so its result — success or failure — is announced to
+the user and never written to workflow.md. A write there would be a change
+with no PR to ride in.
 
 ## Failure is never fatal
 
@@ -46,7 +51,8 @@ ambiguous id, a tracker that's simply down — all are expected.
 
 On any failure:
 1. Do NOT retry in a loop and do NOT ask the user to authorise mid-phase.
-2. Append one line to workflow.md `## Deviations`:
+2. Append one line to workflow.md `## Deviations` (not for `merged`: tell the
+   user instead, as above):
    `- YYYY-MM-DD tracker sync failed (<event> → <status>): <reason>; ticket left at <last known status or "unknown">`
 3. Leave `tracker-synced:` at its previous value — it records what the tracker
    says, not what was attempted.

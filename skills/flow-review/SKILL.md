@@ -26,9 +26,10 @@ description: Flow phase 6 (code review). Normally invoked via /flow. Dispatches 
    at them: open every produced artifact (screenshot, page, file) and
    confirm it shows what it claims. An exit code is not evidence; a
    screenshot harness can exit 0 while capturing blank frames.
-5. **Advance.** Update `updated` + `Next action`. Full mode: set
-   `phase: reporting`, announce, invoke the `flow-report` skill. Lite mode:
-   stay in `code-review` and invoke the `flow-wrap` skill (it owns gate 2).
+5. **Advance.** Full mode: set `phase: reporting`. Lite mode: stay in
+   `code-review` (the `flow-wrap` skill owns gate 2). Update `updated` +
+   `Next action`, commit the task folder (`git add <task dir> && git commit -m "<slug>: review" -- <task dir>`; nothing to commit is fine) — review.md goes in with it — announce,
+   then invoke `flow-report` (full) or `flow-wrap` (lite).
 
 One reviewer pass. If fixes were extensive (>~30% of the diff changed),
 tell the user and offer a second pass — never loop silently.

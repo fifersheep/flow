@@ -6,15 +6,15 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: wind-down
+phase: complete
 branch: flow/commit-record-guard-merge
 worktree: .worktrees/flow/commit-record-guard-merge
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 ## Next action
-Wind-down: learnings, then set phase: complete, commit the task folder, push; outcome (c): `gh pr merge 21` piped into this worktree's hook is allowed; squash-merge #21; cleanup.
+Complete. Merged as PR #21; learning added to CLAUDE.md (a hook change isn't live in the session that makes it).
 
 Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setup: none configured. Verify `python3 -m unittest discover tests && node --test tests/herdr/*.test.mjs && claude plugin test . && python3 scripts/check_version_bump.py`: pass (259 unittest, 38 node, plugin test ok, version 0.15.0 consistent).
 
@@ -33,6 +33,7 @@ Baseline (2026-12-07, from 6dbf0c2): scope: none (no platforms configured). Setu
 - 2026-12-07 plan critic: no blocking findings; 13 advisories taken (push before PR create, deferred-merge path, no post-merge record write, GH_REPO, lost cwd, force copies, test harness env, skill-text test, docs)
 - 2026-12-07 gate 1: plan approved by user
 - 2026-12-07 gate 2: merge approved by user (PR #21)
+- 2026-12-08 learning approved by user: CLAUDE.md Checks — pipe payloads into the checkout's hook; the session runs the installed one
 
 ## Progress
 - [x] 1. Shell reader — `pr_actions` in hooks/flow_shell.py

@@ -54,6 +54,14 @@ PR. One bump per PR, not one per commit.
     python3 scripts/check_version_bump.py      # manifests agree
     python3 scripts/check_version_bump.py main # ...and are ahead of main
 
+A hook change isn't live in the session that makes it: Claude Code runs the
+installed plugin's hooks. Show it working by piping a payload into the
+checkout's script, e.g.
+
+    printf '%s' '{"tool_name":"Bash","cwd":"'$PWD'",
+      "tool_input":{"command":"gh pr merge 21"}}' \
+      | python3 hooks/flow_validate.py; echo $?
+
 CI (`.github/workflows/version-bump.yml`) runs the same script on every PR and
 fails it when the version is unchanged or the manifests disagree. Escape hatch,
 user-only: label the PR `no-version-bump`. The check must be marked required in

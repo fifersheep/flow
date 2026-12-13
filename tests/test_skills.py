@@ -75,5 +75,15 @@ class TestWorkflowFeedback(unittest.TestCase):
             self.assertIn(heading, t)
         self.assertIn("never\n     committed", t)
 
+    def test_flow_retro_is_routed(self):
+        self.assertIn("**`/flow retro`**: invoke the `flow-retro` skill", skill("flow"))
+
+    def test_retro_scrubs_its_descriptions_and_writes_no_repo(self):
+        retro = skill("flow-retro")
+        self.assertIn("no project names, ticket ids, people, PR numbers or\nproject file paths", retro)
+        self.assertIn("its record is public; cite inbox evidence in these same general terms", retro)
+        self.assertIn("never in\na repo", retro)
+        self.assertIn("two or more distinct tasks", retro)
+
 if __name__ == "__main__":
     unittest.main()

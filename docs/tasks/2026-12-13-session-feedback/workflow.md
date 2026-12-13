@@ -33,10 +33,11 @@ Implementation, task 1: refusal log.
 - [x] 2. flow_feedback.py (evidence, save)
 - [x] 3. Feedback template + wind-down step 1(b)
 - [x] 4. [flow] tagging
-- [ ] 5. /flow retro
+- [x] 5. /flow retro
 - [ ] 6. Docs, descriptions, version bump
 - [ ] 7. Scrub this task's record (AC9)
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->
 - 2026-12-13 [flow] task 1: `scripts/demo/shoot.py` left unchanged. Its `blocked` shot drives a real signed-in Claude session, and a temporary HOME would sign it out. A demo run adds one real line to the refusal log, which is harmless.
+- 2026-12-13 the tagged-gate test planned under task 4 landed in task 1's commit, in `TestRefusalLog`, which already had the fixture.

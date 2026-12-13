@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: wind-down
+phase: implementation
 branch: flow/session-feedback
 worktree: .worktrees/flow/session-feedback
 created: 2026-12-13
@@ -14,7 +14,7 @@ updated: 2026-12-13
 ---
 
 ## Next action
-Wind-down: learnings, this task's own workflow feedback (its first real use), mark complete, push, merge PR #22, clean up.
+Implementation, task 8: the [flow] regex in `evidence`, plus a test with distractor lines.
 
 ## Decision log
 - 2026-12-13 mode: full (Scott)
@@ -28,6 +28,7 @@ Wind-down: learnings, this task's own workflow feedback (its first real use), ma
 - 2026-12-13 plan critic (one pass): 3 blocking, all fixed in plan.md. (1) The project name came from the worktree folder, which is the slug; now from the git common dir. (2) `evidence` read HEAD history, which a squash merge erases; now the task branch, else "history unavailable". (3) Bash refusals were attributed to the launch checkout; now `block()` gets the decision's root and logs repo + branch. Advisories adopted: context built in `block()` under the swallow, lazy git, temporary HOME in tests, feedback as step 1(b) so no renumbering, tag after the date, `save` replaces `path`, no-duplicate rule, retro records consumed files, CLAUDE.md layout, AC9 scrubs this record. Dropped: `list`.
 - 2026-12-13 gate 1: plan approved by user
 - 2026-12-13 gate 2: merge approved by user
+- 2026-12-13 [flow] wind-down: the first real `evidence` run, on this task, listed lines that merely mention [flow] (a Q line, a Progress item). Q: fix in this PR or later? A: in this PR, as a gate-2 change with no new review round, then straight back to wind-down (Scott).
 
 ## Progress
 - [x] 1. Refusal log
@@ -37,6 +38,7 @@ Wind-down: learnings, this task's own workflow feedback (its first real use), ma
 - [x] 5. /flow retro
 - [x] 6. Docs, descriptions, version bump
 - [x] 7. Scrub this task's record (AC9)
+- [ ] 8. Gate-2 fix: the [flow] section matches only `- <date> [flow] …`
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->

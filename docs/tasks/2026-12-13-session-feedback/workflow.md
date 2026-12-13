@@ -35,7 +35,7 @@ Implementation, task 1: refusal log.
 - [x] 4. [flow] tagging
 - [x] 5. /flow retro
 - [x] 6. Docs, descriptions, version bump
-- [ ] 7. Scrub this task's record (AC9)
+- [x] 7. Scrub this task's record (AC9)
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->

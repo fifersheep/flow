@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: code-review
+phase: reporting
 branch: flow/session-feedback
 worktree: .worktrees/flow/session-feedback
 created: 2026-12-13
@@ -14,7 +14,7 @@ updated: 2026-12-13
 ---
 
 ## Next action
-Code review. Verify after task 6 (scope: none, no platforms configured): unittest 308 OK, node herdr 36 pass / 0 fail, `claude plugin test` 38 pass, version 0.17.0 consistent and ahead of main (0.16.0), `claude plugin validate` passed with the same 2 warnings as main. Task 7 touched only this task folder.
+Reporting: write report.md, push, open the PR, then gate 2. No tracker is configured.
 
 ## Decision log
 - 2026-12-13 mode: full (Scott)

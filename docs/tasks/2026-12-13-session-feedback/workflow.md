@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: implementation
+phase: code-review
 branch: flow/session-feedback
 worktree: .worktrees/flow/session-feedback
 created: 2026-12-13
@@ -14,7 +14,7 @@ updated: 2026-12-13
 ---
 
 ## Next action
-Implementation, task 1: refusal log.
+Code review. Verify after task 6 (scope: none, no platforms configured): unittest 308 OK, node herdr 36 pass / 0 fail, `claude plugin test` 38 pass, version 0.17.0 consistent and ahead of main (0.16.0), `claude plugin validate` passed with the same 2 warnings as main. Task 7 touched only this task folder.
 
 ## Decision log
 - 2026-12-13 mode: full (Scott)
@@ -41,3 +41,4 @@ Implementation, task 1: refusal log.
 <!-- record at the moment they happen, never reconstructed later -->
 - 2026-12-13 [flow] task 1: `scripts/demo/shoot.py` left unchanged. Its `blocked` shot drives a real signed-in Claude session, and a temporary HOME would sign it out. A demo run adds one real line to the refusal log, which is harmless.
 - 2026-12-13 the tagged-gate test planned under task 4 landed in task 1's commit, in `TestRefusalLog`, which already had the fixture.
+- 2026-12-13 [flow] task 7: scrubbing the working copy was not enough, because the record is committed from setup, and a PR shows every commit on the branch. Before the first push, the unpushed branch history was rewritten (filter-branch over main..HEAD, this task folder only; the final tree is unchanged).

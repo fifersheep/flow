@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: planning
+phase: plan-review
 branch: flow/session-feedback
 worktree: .worktrees/flow/session-feedback
 created: 2026-12-13
@@ -14,7 +14,7 @@ updated: 2026-12-13
 ---
 
 ## Next action
-Planning: write plan.md from research.md and the three answers above, then send it to the plan critic.
+Plan review: dispatch flow-plan-critic on plan.md (one pass), revise for Blocking findings, then gate 1.
 
 ## Decision log
 - 2026-12-13 mode: full (Scott)

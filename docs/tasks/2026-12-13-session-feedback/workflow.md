@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: implementation
+phase: wind-down
 branch: flow/session-feedback
 worktree: .worktrees/flow/session-feedback
 created: 2026-12-13
@@ -14,7 +14,7 @@ updated: 2026-12-13
 ---
 
 ## Next action
-Implementation, task 8: the [flow] regex in `evidence`, plus a test with distractor lines.
+Wind-down: save this task's feedback (Scott: save), mark complete, push, merge PR #22, clean up.
 
 ## Decision log
 - 2026-12-13 mode: full (Scott)

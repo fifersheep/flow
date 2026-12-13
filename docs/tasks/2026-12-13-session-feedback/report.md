@@ -20,8 +20,11 @@ All 7 [plan](plan.md) tasks are done, and ACs 1–9 are met (see [review](review
 1. **`scripts/demo/shoot.py` is unchanged.** Its `blocked` shot drives a real signed-in Claude session, and a throwaway HOME would sign it out. A demo run adds one real line to the refusal log, which is harmless.
 2. **The tagged-gate test landed in task 1's commit**, in `TestRefusalLog`, which already had the fixture it needed. The plan listed it under task 4.
 3. **The unpushed branch history was rewritten for AC9** (tagged `[flow]`). This repo is public, the task record is committed from setup, and a PR shows every commit. So cleaning the working copy wasn't enough. `filter-branch` over `main..HEAD`, touching this task folder only, removed another project's ticket ids and task slugs from the earlier commits. The final tree is unchanged, and the branch had never been pushed.
+4. **Gate-2 change, approved by Scott.** The first real `evidence` run, on this task's own record, listed lines that merely mention `[flow]`. The section now matches only a tag right after the date. A test with two distractor lines covers it and fails on the old code. The fix is one regex, so there was no new review round.
 
 ## Evidence
+**After the gate-2 fix:** `unittest` 312 OK, Herdr 36/36, `claude plugin test` 38 pass, `check_version_bump.py main` 0.16.0 → 0.17.0. `evidence` on this task now lists exactly its 4 tagged lines.
+
 Full output is in [review.md](review.md) ("Verify after the fixes", "Outcome verification"). Scope: none (no platforms configured).
 ```
 python3 -m unittest discover tests   → Ran 312 tests … OK   (baseline 284)

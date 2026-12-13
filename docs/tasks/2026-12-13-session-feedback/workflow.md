@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: plan-review
+phase: implementation
 branch: flow/session-feedback
 worktree: .worktrees/flow/session-feedback
 created: 2026-12-13
@@ -14,7 +14,7 @@ updated: 2026-12-13
 ---
 
 ## Next action
-Plan review: dispatch flow-plan-critic on plan.md (one pass), revise for Blocking findings, then gate 1.
+Implementation, task 1: refusal log.
 
 ## Decision log
 - 2026-12-13 mode: full (Scott)
@@ -26,9 +26,16 @@ Plan review: dispatch flow-plan-critic on plan.md (one pass), revise for Blockin
 - 2026-12-13 Q: what does `/flow retro` produce? A: it groups the inbox, shows each recurring problem with its evidence, and for the ones the user picks writes a ready-to-paste `/flow start …` description in general terms. Flow changes then go through Flow, gate 1 included (Scott).
 - 2026-12-13 Q: should agents tag workflow friction as it happens? A: yes, with `[flow]` lines in the decision log or Deviations. Wind-down assembles the feedback from those tags plus the record (Scott).
 - 2026-12-13 plan critic (one pass): 3 blocking, all fixed in plan.md. (1) The project name came from the worktree folder, which is the slug; now from the git common dir. (2) `evidence` read HEAD history, which a squash merge erases; now the task branch, else "history unavailable". (3) Bash refusals were attributed to the launch checkout; now `block()` gets the decision's root and logs repo + branch. Advisories adopted: context built in `block()` under the swallow, lazy git, temporary HOME in tests, feedback as step 1(b) so no renumbering, tag after the date, `save` replaces `path`, no-duplicate rule, retro records consumed files, CLAUDE.md layout, AC9 scrubs this record. Dropped: `list`.
+- 2026-12-13 gate 1: plan approved by user
 
 ## Progress
-<!-- replace this comment with one checkbox per plan task; keep this heading (never add a second ## Progress) -->
+- [ ] 1. Refusal log
+- [ ] 2. flow_feedback.py (evidence, save)
+- [ ] 3. Feedback template + wind-down step 1(b)
+- [ ] 4. [flow] tagging
+- [ ] 5. /flow retro
+- [ ] 6. Docs, descriptions, version bump
+- [ ] 7. Scrub this task's record (AC9)
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->

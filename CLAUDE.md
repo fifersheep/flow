@@ -7,11 +7,12 @@ PreToolUse hook rather than by prompt discipline. See README.md for usage and
 
 Layout: `skills/` (phase skills), `agents/` (subagents), `hooks/` (the
 validator, its shell-command reader `flow_shell.py` and its PR-step checks
-`flow_record.py`, the snapshot script,
+`flow_record.py`, the snapshot script, the feedback helper `flow_feedback.py`,
 the worktree opener, the Herdr bridge `flow_herdr.py` (splits and terminal
 labels), and the display mod in `hooks/mod/`), `herdr/flow/` (the Herdr app's flow
 panel and board tabs, a Herdr mod), `types/` (the mod's state contract), `templates/` (files the
-skills write into target repos, and the shared contracts several skills
+skills write into target repos, `feedback.md` which goes to the private
+feedback inbox instead, and the shared contracts several skills
 follow: `tracker-sync.md`, `platforms.md`), `.claude-plugin/` (manifests), `scripts/`
 (`scripts/demo/` retakes the README's screenshots), `tests/`.
 

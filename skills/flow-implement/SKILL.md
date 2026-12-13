@@ -22,7 +22,10 @@ Per plan task, in order:
 
 **Deviations:** the moment reality diverges from plan.md (extra file, changed
 approach, dropped step), record one line in `## Deviations` — in the same
-turn, not later. Big divergence (approach invalidated, scope grew) → stop,
+turn, not later. When the cause is Flow itself rather than the task (a step
+that didn't fit, a check you had to skip), tag it after the date:
+`- YYYY-MM-DD [flow] …` — wind-down's workflow feedback is built from these
+lines, so the friction survives a compaction. Big divergence (approach invalidated, scope grew) → stop,
 set `phase` back to `planning`, tell the user why.
 
 **Delegation:** if `.flow.md` maps the task's file zone to a domain agent,

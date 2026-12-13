@@ -1,7 +1,7 @@
 {
   "name": "flow",
-  "description": "Phased development workflow: setup → research → plan → gated plan review → implement → review-against-plan → gated report → wind-down. Durable file-based state, resumable from any session. Plus /flow shape: upstream ticket shaping (brainstorm → agreed tracker tickets).",
-  "version": "0.16.0",
+  "description": "Phased development workflow: setup → research → plan → gated plan review → implement → review-against-plan → gated report → wind-down. Durable file-based state, resumable from any session. Plus /flow shape: upstream ticket shaping (brainstorm → agreed tracker tickets), and /flow retro: workflow feedback from every task, turned into Flow changes when a problem recurs.",
+  "version": "0.17.0",
   "author": { "name": "Scott Laing" },
   "homepage": "https://github.com/fifersheep/flow",
   "repository": "https://github.com/fifersheep/flow",

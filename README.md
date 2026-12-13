@@ -43,6 +43,10 @@ flowchart LR
   one.
 - Approval is always your own message. Flow records it in the decision log,
   and the validator checks that line before it lets the phase move on.
+- **Wind-down leaves feedback on Flow itself**, drafted from the task's
+  record, in a private inbox outside every repo. `/flow retro` turns problems
+  that recur across tasks into `/flow start` descriptions, so Flow improves on
+  evidence.
 
 ## See where you are
 
@@ -126,6 +130,7 @@ Then, in a repo:
 | `/flow` | Resume the task on this branch, or choose between several |
 | `/flow status` | List active tasks |
 | `/flow shape <idea>` | Brainstorm an idea into agreed tracker tickets (before any task exists) |
+| `/flow retro` | Read the workflow feedback inbox and propose Flow changes for problems that recur |
 | `/flow-status` | Where the task stands, with no model turn |
 | `/flow-pane [tab]` | Open the pane: `progress`, `plan`, `decisions`, `deviations`, `tasks` |
 | `/flow-term [task \| setup]` | Terminal in a task's worktree, or the split's setup checklist |

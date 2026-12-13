@@ -42,6 +42,15 @@ spec-driven development frameworks, and review and reporting practice.
    forgets instructions; a PreToolUse hook doesn't. It has to be PreToolUse,
    because only that can refuse a write before the file changes.
 
+8. **Flow learns from repeated evidence, not from one session.** Each task
+   leaves feedback on the workflow, built from its record (`[flow]` lines,
+   deviations, backward phase moves, validator refusals), and `/flow retro`
+   acts only on problems two or more tasks reported. One session's friction is
+   often that task's shape; a problem that recurs is Flow's. This adds no
+   phase and no gate: it is one question inside wind-down, skipped when there
+   is nothing to say. The inbox sits outside every repo, because feedback
+   names private projects and Flow's own repo is public.
+
 ## Guardrails in the skills' wording
 
 The validator can't check these, so the skills say them:

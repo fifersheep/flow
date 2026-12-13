@@ -28,6 +28,9 @@ You route; phase skills do the work. Never perform a phase's work inline here.
 - **`/flow shape <idea>`**: invoke the `flow-shape` skill with the idea as
   argument. Shaping is not a phase — no workflow.md, no branch; it produces
   tracker tickets that later become `/flow start` tasks.
+- **`/flow retro`**: invoke the `flow-retro` skill. Not a phase either: it
+  reads the private feedback inbox that wind-down fills and proposes `/flow
+  start` descriptions for problems that recur across tasks.
 
 | phase          | skill          |
 |----------------|----------------|

@@ -29,7 +29,7 @@ Implementation, task 1: refusal log.
 - 2026-12-13 gate 1: plan approved by user
 
 ## Progress
-- [ ] 1. Refusal log
+- [x] 1. Refusal log
 - [ ] 2. flow_feedback.py (evidence, save)
 - [ ] 3. Feedback template + wind-down step 1(b)
 - [ ] 4. [flow] tagging
@@ -39,3 +39,4 @@ Implementation, task 1: refusal log.
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->
+- 2026-12-13 [flow] task 1: `scripts/demo/shoot.py` left unchanged. Its `blocked` shot drives a real signed-in Claude session, and a temporary HOME would sign it out. A demo run adds one real line to the refusal log, which is harmless.

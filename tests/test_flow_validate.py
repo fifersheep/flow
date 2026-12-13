@@ -1,10 +1,17 @@
-import json, os, shutil, subprocess, tempfile, unittest
+import json, os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "hooks" / "flow_validate.py"
 
+# Every refusal appends to $HOME/.cache/flow/refusals.jsonl; the suite logs
+# to a throwaway HOME so a run never touches the real log.
+TEST_HOME = tempfile.mkdtemp()
+
 def run_hook(payload, project_dir, env=None):
     env = dict(env or os.environ, CLAUDE_PROJECT_DIR=str(project_dir))
+    env.setdefault("HOME", TEST_HOME)
+    if env["HOME"] == os.environ.get("HOME"):
+        env["HOME"] = TEST_HOME
     return subprocess.run(
         ["python3", str(SCRIPT)], input=json.dumps(payload),
         capture_output=True, text=True, env=env)
@@ -642,6 +649,93 @@ class TestRecordGuard(unittest.TestCase):
         git(self.repo.dir, "checkout", "-q", "main")
         self.assertEqual(self.hook("git merge --no-ff flow/demo").returncode, 0)
         self.assertEqual(self.hook("git merge --abort").returncode, 0)
+
+
+class TestRefusalLog(unittest.TestCase):
+    """Each refusal leaves one JSON line for the wind-down feedback step; the
+    log can never turn a refusal into an allow."""
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.destroy)
+        self.home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.home, True)
+        self.log = self.home / ".cache" / "flow" / "refusals.jsonl"
+        self.wf = self.repo.dir / "docs/tasks/t/workflow.md"
+        self.repo.write("docs/tasks/t/workflow.md",
+                        "---\ntask: t\nmode: full\nphase: planning\nbranch: main\n---\n")
+
+    def hook(self, p, **env):
+        return run_hook(p, self.repo.dir, dict(os.environ, HOME=str(self.home), **env))
+
+    def lines(self):
+        return [json.loads(l) for l in self.log.read_text().splitlines()]
+
+    def test_a_refusal_logs_repo_branch_tool_and_reason(self):
+        r = self.hook(payload("Write", self.repo.dir / "src/a.py", content="x"))
+        self.assertEqual(r.returncode, 2)
+        (line,) = self.lines()
+        self.assertEqual(line["tool"], "Write")
+        self.assertEqual(line["branch"], "main")
+        self.assertEqual(Path(line["repo"]).resolve(), (self.repo.dir / ".git").resolve())
+        self.assertIn("locked until gate 1", line["reason"])
+        self.assertIn("ts", line)
+
+    def test_an_allowed_call_logs_nothing(self):
+        r = self.hook(payload("Write", self.wf.parent / "notes.md", content="x"))
+        self.assertEqual(r.returncode, 0)
+        self.assertFalse(self.log.exists())
+
+    def test_a_shell_refusal_in_a_worktree_logs_the_worktrees_branch(self):
+        subprocess.run(["git", "-C", str(self.repo.dir), "commit", "-q", "--allow-empty",
+                        "-m", "init"], check=True, capture_output=True,
+                       env=dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+                                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t"))
+        wt = self.repo.dir / ".worktrees/flow/x"
+        subprocess.run(["git", "-C", str(self.repo.dir), "worktree", "add", "-q", "-b",
+                        "flow/x", str(wt)], check=True, capture_output=True)
+        (wt / "docs/tasks/x").mkdir(parents=True)
+        (wt / "docs/tasks/x/workflow.md").write_text(
+            "---\ntask: x\nmode: full\nphase: research\nbranch: flow/x\n---\n")
+        r = self.hook(bash("echo y > src.py", wt))
+        self.assertEqual(r.returncode, 2)
+        (line,) = self.lines()
+        self.assertEqual(line["tool"], "Bash")
+        self.assertEqual(line["branch"], "flow/x")
+        self.assertEqual(Path(line["repo"]).resolve(), (self.repo.dir / ".git").resolve())
+
+    def test_an_unwritable_log_still_refuses_with_the_same_message(self):
+        blocker = self.home / ".cache"
+        blocker.write_text("a file where the cache dir should be")
+        r = self.hook(payload("Write", self.repo.dir / "src/a.py", content="x"))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("locked until gate 1", r.stderr)
+
+    def test_a_context_failure_still_refuses(self):
+        # No git on PATH: the repo and branch lookups raise. A state-machine
+        # refusal needs no git, so it must still come back as exit 2.
+        r = subprocess.run(
+            [sys.executable, str(SCRIPT)],
+            input=json.dumps(payload("Write", self.wf, content="---\nphase: bogus\n---\n")),
+            capture_output=True, text=True,
+            env={"HOME": str(self.home), "PATH": "/nonexistent",
+                 "CLAUDE_PROJECT_DIR": str(self.repo.dir)})
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("illegal phase", r.stderr)
+
+    def test_the_log_rolls_over_past_a_megabyte(self):
+        self.log.parent.mkdir(parents=True)
+        self.log.write_text("x" * 1_000_001)
+        self.hook(payload("Write", self.repo.dir / "src/a.py", content="x"))
+        self.assertEqual(len(self.lines()), 1)
+        self.assertTrue(self.log.with_name("refusals.jsonl.1").is_file())
+
+    def test_a_flow_tag_after_the_date_still_counts_as_a_gate(self):
+        self.wf.write_text("---\ntask: t\nmode: full\nphase: plan-review\nbranch: main\n---\n")
+        (self.wf.parent / "plan.md").write_text("## Assumptions & open questions\n- [assumed] x\n")
+        text = ("---\ntask: t\nmode: full\nphase: implementation\nbranch: main\n---\n"
+                "- 2026-12-13 [flow] gate 1: plan approved by user\n")
+        r = self.hook(payload("Write", self.wf, content=text))
+        self.assertEqual(r.returncode, 0, r.stderr)
 
 
 if __name__ == "__main__":

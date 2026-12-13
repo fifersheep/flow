@@ -4,6 +4,7 @@
 Exit 0 = allow. Exit 2 = block (reason on stderr). Any internal error → allow
 (exit 0): a buggy validator must never wedge unrelated work.
 """
+import datetime
 import json
 import os
 import re
@@ -19,6 +20,11 @@ LOCKED_PHASES = {"setup", "research", "planning", "plan-review", "reporting"}
 COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 ASSUMPTIONS_RE = re.compile(r"^##\s+Assumptions\b[^\n]*\n(.*?)(?=^##\s|\Z)",
                             re.MULTILINE | re.DOTALL)
+REFUSAL_LOG_MAX = 1_000_000
+# What the refusal is about, for the refusal log: the tool, and a path in the
+# checkout the decision concerned. Set with plain assignments only; the log
+# derives everything else lazily, inside block()'s swallow.
+_CTX = {}
 
 
 def simulate(tool_name, tool_input, current_text):
@@ -32,11 +38,13 @@ def simulate(tool_name, tool_input, current_text):
 
 def main():
     payload = json.load(sys.stdin)
+    _CTX["tool"] = payload.get("tool_name")
     if payload.get("tool_name") == "Bash":
         return check_shell(payload)
     if payload.get("tool_name") not in ("Write", "Edit"):
         return 0
     target = Path(payload["tool_input"]["file_path"]).resolve()
+    _CTX["at"] = target
     root = find_project_root(payload).resolve()
     adir = (root / artifacts_dir(root)).resolve()
     if target.name == "workflow.md" and adir in target.parents:
@@ -45,8 +53,38 @@ def main():
 
 
 def block(msg):
+    try:
+        log_refusal(msg)
+    except Exception:
+        pass  # the log is evidence for feedback, never a reason to allow
     print(f"flow: {msg}", file=sys.stderr)
     return 2
+
+
+def log_refusal(msg):
+    """Append one JSON line per refusal to ~/.cache/flow/refusals.jsonl, for
+    the wind-down feedback step (flow_feedback.py evidence). Repo (the git
+    common dir) and branch belong to the checkout the decision was about, so a
+    refusal in a worktree is told apart from one in the main checkout. Runs
+    only on a refusal: an allowed call costs no git call."""
+    at = _CTX.get("at")
+    root = checkout_root(at) if at is not None else None
+    repo = branch = None
+    if root is not None:
+        r = subprocess.run(["git", "-C", str(root), "rev-parse",
+                            "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=5)
+        repo = r.stdout.strip() or None if r.returncode == 0 else None
+        branch = current_branch(root)
+    log = Path(os.environ.get("HOME") or Path.home()) / ".cache" / "flow" / "refusals.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    if log.is_file() and log.stat().st_size > REFUSAL_LOG_MAX:
+        os.replace(log, log.with_name(log.name + ".1"))
+    line = {"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+            "repo": repo, "branch": branch, "tool": _CTX.get("tool"),
+            "reason": msg}
+    with log.open("a") as f:
+        f.write(json.dumps(line) + "\n")
 
 
 def effective_index(cur_phase, cur_mode, chain):
@@ -181,6 +219,7 @@ def check_shell(payload):
            or os.getcwd())
     command = payload["tool_input"].get("command", "")
     for target, how in writes(command, cwd):
+        _CTX["at"] = target
         root = checkout_root(target)
         if root is None:
             continue
@@ -188,6 +227,7 @@ def check_shell(payload):
         if why:
             return block(f"{why}; this command writes "
                          f"{target.relative_to(root)} (via {how})")
+    _CTX["at"] = cwd
     for kind, ref, at, into in pr_actions(command, cwd):
         why = record_problem(kind, ref, at, into)
         if why:

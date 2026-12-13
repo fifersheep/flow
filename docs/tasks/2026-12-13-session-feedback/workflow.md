@@ -31,7 +31,7 @@ Implementation, task 1: refusal log.
 ## Progress
 - [x] 1. Refusal log
 - [x] 2. flow_feedback.py (evidence, save)
-- [ ] 3. Feedback template + wind-down step 1(b)
+- [x] 3. Feedback template + wind-down step 1(b)
 - [ ] 4. [flow] tagging
 - [ ] 5. /flow retro
 - [ ] 6. Docs, descriptions, version bump

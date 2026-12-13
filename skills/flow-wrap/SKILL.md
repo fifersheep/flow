@@ -1,6 +1,6 @@
 ---
 name: flow-wrap
-description: Flow phase 8 (wind-down; also the lite-mode wrap). Normally invoked via /flow. Learnings capture + marks the task complete ON THE BRANCH, pushes, then merge + cleanup — so the completion marker rides in the original PR, never a follow-up.
+description: Flow phase 8 (wind-down; also the lite-mode wrap). Normally invoked via /flow. Learnings capture + workflow feedback to a private inbox + marks the task complete ON THE BRANCH, pushes, then merge + cleanup — so the completion marker rides in the original PR, never a follow-up.
 ---
 
 # Flow — wrap
@@ -24,12 +24,39 @@ Gate 2 hasn't run yet — run it first, in miniature:
 `phase: complete` marker — is committed to the task branch BEFORE the merge, so it
 all rides in the original PR. Never open a separate "mark complete" follow-up PR.**
 
-1. **Learnings capture.** Review the task for durable lessons: a gotcha hit
-   twice, a correction the user made, a convention discovered. For each,
-   propose a concrete diff to CLAUDE.md, a domain skill, or memory — ONE at a
-   time, user approves each. No approval → no edit. Zero lessons is a valid
-   outcome; never invent one. Repo-file learnings (e.g. CLAUDE.md) are committed
-   to the branch; memory lives outside the repo.
+1. **Learnings and workflow feedback.** Two kinds of lesson, two destinations.
+
+   a. **Project learnings.** Review the task for durable lessons about the
+      project: a gotcha hit twice, a correction the user made, a convention
+      discovered. For each, propose a concrete diff to CLAUDE.md, a domain
+      skill, or memory — ONE at a time, user approves each. No approval → no
+      edit. Zero lessons is a valid outcome; never invent one. Repo-file
+      learnings (e.g. CLAUDE.md) are committed to the branch; memory lives
+      outside the repo.
+
+   b. **Workflow feedback.** How Flow itself went on this task. Gather the
+      facts first:
+
+          python3 <this skill's base directory>/../../hooks/flow_feedback.py evidence --task <task dir>
+
+      It prints the task's `[flow]` lines, Deviations, gate lines, phase
+      transitions (backward moves marked) and the validator's refusals. Draft
+      the file from the plugin's `templates/feedback.md`: each item cites
+      that evidence, and anything you can't back up is marked
+      "(recollection)". About Flow only — project lessons went in (a). Nothing
+      worth saying → write nothing, say so in one line, and move on.
+      Otherwise show the whole draft and ask ONE question: save / edit / skip.
+      On save, pipe the draft into
+
+          python3 <this skill's base directory>/../../hooks/flow_feedback.py save --task <slug>
+
+      — never the Write tool. It saves to the private feedback inbox outside
+      every repo (`$FLOW_FEEDBACK_DIR`, else `~/.local/share/flow/feedback/`)
+      and refuses an inbox inside a git work tree. Feedback names private
+      projects: it is **never committed**, to this repo or any other. A refusal
+      for an existing file means this task already left feedback (a deferred
+      merge re-entered wind-down): leave it, or `--replace` if the user asks.
+      `/flow retro` reads the inbox later.
 2. **Close the record on the branch.** Set `phase: complete`, final `updated`
    bump, and commit ALL wind-down repo changes (approved learnings + this
    marker) to the task branch — commit the task folder (`git add <task dir> && git commit -m "<slug>: complete" -- <task dir>`; nothing to commit is fine), plus

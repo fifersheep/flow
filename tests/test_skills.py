@@ -47,5 +47,33 @@ class TestRecordStaysInline(unittest.TestCase):
         self.assertIn("Merge deferred?", wrap)
 
 
+
+class TestWorkflowFeedback(unittest.TestCase):
+    """Wind-down leaves feedback on Flow itself, before the record closes, in
+    a private inbox: feedback names projects, and a task record can be public."""
+    def test_feedback_follows_learnings_and_precedes_closing_the_record(self):
+        wrap = skill("flow-wrap")
+        a = wrap.index("a. **Project learnings.**")
+        b = wrap.index("b. **Workflow feedback.**")
+        self.assertLess(a, b)
+        self.assertLess(b, wrap.index("2. **Close the record on the branch.**"))
+
+    def test_feedback_is_saved_by_the_script_and_never_committed(self):
+        wrap = skill("flow-wrap")
+        part = wrap[wrap.index("b. **Workflow feedback.**"):wrap.index("2. **Close the record")]
+        self.assertIn("flow_feedback.py evidence", part)
+        self.assertIn("flow_feedback.py save", part)
+        self.assertIn("never the Write tool", part)
+        self.assertIn("**never committed**", part)
+        self.assertIn("ONE question", part)
+
+    def test_the_template_cites_evidence_and_stays_private(self):
+        t = (SKILLS.parent / "templates" / "feedback.md").read_text()
+        for field in ("project:", "task:", "mode:", "flow-version:", "date:", "outcome:"):
+            self.assertIn(field, t)
+        for heading in ("## Friction", "## Missing step", "## Worked", "## Idea"):
+            self.assertIn(heading, t)
+        self.assertIn("never\n     committed", t)
+
 if __name__ == "__main__":
     unittest.main()

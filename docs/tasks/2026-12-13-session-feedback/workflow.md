@@ -6,7 +6,7 @@ ticket-id:
 tracker-synced:
 mode: full
 platforms:
-phase: reporting
+phase: wind-down
 branch: flow/session-feedback
 worktree: .worktrees/flow/session-feedback
 created: 2026-12-13
@@ -14,7 +14,7 @@ updated: 2026-12-13
 ---
 
 ## Next action
-Gate 2: PR #22 is open (https://github.com/fifersheep/flow/pull/22). Waiting on Scott: approve merge or request changes.
+Wind-down: learnings, this task's own workflow feedback (its first real use), mark complete, push, merge PR #22, clean up.
 
 ## Decision log
 - 2026-12-13 mode: full (Scott)
@@ -27,6 +27,7 @@ Gate 2: PR #22 is open (https://github.com/fifersheep/flow/pull/22). Waiting on 
 - 2026-12-13 Q: should agents tag workflow friction as it happens? A: yes, with `[flow]` lines in the decision log or Deviations. Wind-down assembles the feedback from those tags plus the record (Scott).
 - 2026-12-13 plan critic (one pass): 3 blocking, all fixed in plan.md. (1) The project name came from the worktree folder, which is the slug; now from the git common dir. (2) `evidence` read HEAD history, which a squash merge erases; now the task branch, else "history unavailable". (3) Bash refusals were attributed to the launch checkout; now `block()` gets the decision's root and logs repo + branch. Advisories adopted: context built in `block()` under the swallow, lazy git, temporary HOME in tests, feedback as step 1(b) so no renumbering, tag after the date, `save` replaces `path`, no-duplicate rule, retro records consumed files, CLAUDE.md layout, AC9 scrubs this record. Dropped: `list`.
 - 2026-12-13 gate 1: plan approved by user
+- 2026-12-13 gate 2: merge approved by user
 
 ## Progress
 - [x] 1. Refusal log

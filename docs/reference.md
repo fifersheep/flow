@@ -15,6 +15,9 @@ says otherwise), named `<date>-<slug>`:
 | `plan.md` | planning | intent, acceptance criteria, approach, assumptions, file-level tasks, verification |
 | `report.md` | reporting (full mode) | what was built, with real command output |
 
+Wind-down's workflow feedback is not part of the task folder: it goes to a
+private inbox outside the repo (see [Workflow feedback](#workflow-feedback)).
+
 `workflow.md` is the only thing `/flow` routes on. Templates are in
 [`templates/`](../templates/).
 
@@ -92,6 +95,44 @@ repo (`-R`, `GH_REPO=`), and anything the check can't find out: no `gh`, no
 network, a git error. `force: true` in the record at the head, or in any
 local copy of it, lets the merge through. The check reads the head when the
 command runs; a push between that and the merge isn't seen.
+
+## Workflow feedback
+
+Wind-down (flow-wrap step 1b) leaves one file per task on how Flow went:
+friction, missing steps, what worked, ideas, each with its evidence.
+`hooks/flow_feedback.py` does the mechanical half:
+
+- `evidence --task <task dir>` prints the task's `[flow]`-tagged lines,
+  Deviations, gate lines, phase transitions (backward moves marked, read from
+  the task branch's history while it exists) and the validator refusals logged
+  for its repo and branch. After a squash merge with the branch gone, the
+  transitions say "history unavailable".
+- `save [--project P] --task SLUG` writes the draft from stdin to
+  `<inbox>/<date>-<project>-<slug>.md`. The project defaults to the main
+  checkout's folder name, from a worktree too.
+
+**The inbox is private.** It is `$FLOW_FEEDBACK_DIR`, else
+`~/.local/share/flow/feedback/`. Feedback names the projects it came from, so
+`save` refuses an inbox inside a git work tree, and nothing commits it. A bare
+dotfiles repo using `--work-tree=$HOME` can't be detected; point
+`FLOW_FEEDBACK_DIR` elsewhere if you use one. `save` also refuses a second file
+for the same task unless `--replace`: a deferred merge re-enters wind-down.
+
+**Tag friction as it happens.** A decision-log or Deviations line about Flow
+rather than the task carries `[flow]` after the date (`- 2026-07-05 [flow] …`),
+so it survives a compaction and still parses as a gate line if it is one.
+
+**The refusal log.** Every validator refusal appends a JSON line (`ts`,
+`repo`, `branch`, `tool`, `reason`) to `~/.cache/flow/refusals.jsonl`, rolled
+over to `.1` past 1 MB. Logging runs only on a refusal and can't change one.
+
+**`/flow retro`** reads the inbox and earlier retros (`<inbox>/retros/`),
+groups items into problems, and keeps those two or more tasks reported. For
+the ones you pick it prints a `/flow start` description in general terms, with
+no project names, ticket ids, people or paths, because the task that follows
+commits its record to Flow's own repo. It records what it found in
+`<inbox>/retros/<date>.md` so nothing is proposed twice, and writes nothing to
+any repo.
 
 ## Tracker sync
 

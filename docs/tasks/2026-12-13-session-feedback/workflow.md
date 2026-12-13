@@ -34,7 +34,7 @@ Implementation, task 1: refusal log.
 - [x] 3. Feedback template + wind-down step 1(b)
 - [x] 4. [flow] tagging
 - [x] 5. /flow retro
-- [ ] 6. Docs, descriptions, version bump
+- [x] 6. Docs, descriptions, version bump
 - [ ] 7. Scrub this task's record (AC9)
 
 ## Deviations

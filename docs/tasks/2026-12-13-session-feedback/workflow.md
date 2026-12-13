@@ -14,7 +14,7 @@ updated: 2026-12-13
 ---
 
 ## Next action
-Reporting: write report.md, push, open the PR, then gate 2. No tracker is configured.
+Gate 2: PR #22 is open (https://github.com/fifersheep/flow/pull/22). Waiting on Scott: approve merge or request changes.
 
 ## Decision log
 - 2026-12-13 mode: full (Scott)
@@ -42,3 +42,4 @@ Reporting: write report.md, push, open the PR, then gate 2. No tracker is config
 - 2026-12-13 [flow] task 1: `scripts/demo/shoot.py` left unchanged. Its `blocked` shot drives a real signed-in Claude session, and a temporary HOME would sign it out. A demo run adds one real line to the refusal log, which is harmless.
 - 2026-12-13 the tagged-gate test planned under task 4 landed in task 1's commit, in `TestRefusalLog`, which already had the fixture.
 - 2026-12-13 [flow] task 7: scrubbing the working copy was not enough, because the record is committed from setup, and a PR shows every commit on the branch. Before the first push, the unpushed branch history was rewritten (filter-branch over main..HEAD, this task folder only; the final tree is unchanged).
+- 2026-12-13 [flow] reporting: `git push -u … && gh pr create …` in ONE Bash command was refused. The validator checks the whole command before any of it runs, so the push hadn't happened yet. Running the push and the PR create as separate commands worked. flow-report step 2 could say "push, then create the PR in a separate command".

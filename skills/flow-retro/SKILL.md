@@ -56,7 +56,8 @@ goes through `/flow start` and its gate 1.
 
 ## 5. Record
 
-Write `<inbox>/retros/<YYYY-MM-DD>.md`:
+Write `<inbox>/retros/<YYYY-MM-DD>.md` (a second retro the same day adds
+`-2`, `-3`…; never overwrite an earlier record):
 - the flow version the retro ran on;
 - every problem found, recurring or singleton, with the inbox files it
   consumed;

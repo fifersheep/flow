@@ -227,8 +227,8 @@ def check_shell(payload):
         if why:
             return block(f"{why}; this command writes "
                          f"{target.relative_to(root)} (via {how})")
-    _CTX["at"] = cwd
     for kind, ref, at, into in pr_actions(command, cwd):
+        _CTX["at"] = at or cwd  # the checkout the PR step runs in
         why = record_problem(kind, ref, at, into)
         if why:
             return block(why)

@@ -72,7 +72,7 @@ def transitions(root, task_dir, fm):
         return None
     phases = []
     for sha in shas:
-        text = git(root, "show", f"{sha}:{rel}")
+        text = git(root, "show", f"{sha}:./{rel}")  # ./ = relative to root, not the top-level
         if text is not None:
             phases.append(parse_frontmatter(text).get("phase"))
     phases.append(fm.get("phase"))  # the working copy may be ahead
@@ -129,11 +129,20 @@ def evidence(task_dir):
                 continue
             if (repo and e.get("repo") and Path(e["repo"]).resolve() == repo
                     and e.get("branch") == fm.get("branch")
-                    and str(e.get("ts", ""))[:10] >= created):
+                    and local_date(e.get("ts")) >= created):
                 hits.append(f"- {e.get('ts')} {e.get('tool')}: {e.get('reason')}")
     block("Validator refusals", hits)
     print("\n".join(out).rstrip())
     return 0
+
+
+def local_date(ts):
+    """The log's UTC timestamp as a local date, to compare with `created`
+    (written in the user's local date)."""
+    try:
+        return datetime.datetime.fromisoformat(str(ts)).astimezone().date().isoformat()
+    except ValueError:
+        return str(ts)[:10]
 
 
 def inbox():
@@ -144,12 +153,23 @@ def inbox():
 
 
 def inside_work_tree(path):
+    """True when path (or, if it doesn't exist yet, its nearest existing
+    ancestor) is inside a git work tree. Fails closed: only git's plain
+    "not a git repository" answer counts as outside. Every GIT_* variable is
+    cleared, so GIT_DIR, GIT_WORK_TREE or GIT_CEILING_DIRECTORIES can't hide a
+    repo."""
     anc = path.resolve()
     while not anc.exists():
         anc = anc.parent
-    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE")}
-    out = git(anc, "rev-parse", "--is-inside-work-tree", env=env)
-    return (out or "").strip() == "true"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        r = subprocess.run(["git", "-C", str(anc), "rev-parse", "--is-inside-work-tree"],
+                           capture_output=True, text=True, timeout=10, env=env)
+    except Exception:
+        return True
+    if r.returncode == 0:
+        return r.stdout.strip() != "false"
+    return "not a git repository" not in r.stderr
 
 
 def default_project():
@@ -174,7 +194,10 @@ def save(project, task, replace):
               "feedback names private projects. Set FLOW_FEEDBACK_DIR to a "
               "folder outside every repo.", file=sys.stderr)
         return 2
-    existing = sorted(box.glob(f"*-{project}-{task}.md")) if box.is_dir() else []
+    name = f"{project}-{task}.md"
+    existing = sorted(p for p in box.glob(f"*-{name}")
+                      if re.fullmatch(r"\d{4}-\d{2}-\d{2}-" + re.escape(name), p.name)
+                      ) if box.is_dir() else []
     if existing and not replace:
         print(f"flow_feedback: feedback for {project}/{task} already exists: "
               f"{existing[-1]} (pass --replace to overwrite)", file=sys.stderr)

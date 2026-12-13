@@ -174,5 +174,49 @@ class TestSave(Base):
         self.assertFalse((self.home / ".local").exists())
 
 
+class TestReviewFixes(Base):
+    def test_a_project_whose_name_ends_another_projects_is_not_a_duplicate(self):
+        box = self.tmp / "box"
+        self.assertEqual(self.run_ff("save", "--project", "bee-topia", "--task", "x", stdin="a",
+                                     FLOW_FEEDBACK_DIR=str(box)).returncode, 0)
+        r = self.run_ff("save", "--project", "topia", "--task", "x", "--replace", stdin="b",
+                        FLOW_FEEDBACK_DIR=str(box))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(list(box.glob("*.md"))), 2)
+
+    def test_git_ceiling_directories_cannot_hide_the_repo(self):
+        (self.repo / "notes").mkdir()
+        # the ceiling stops git's search for .git above notes/, at the repo root
+        r = self.run_ff("save", "--task", "demo", stdin="x",
+                        FLOW_FEEDBACK_DIR=str(self.repo / "notes" / "inbox"),
+                        GIT_CEILING_DIRECTORIES=str(self.repo))
+        self.assertEqual(r.returncode, 2)
+
+    def test_a_refusal_counts_on_its_local_date(self):
+        task = self.repo / "docs" / "tasks" / "t"
+        task.mkdir(parents=True)
+        (task / "workflow.md").write_text("---\ntask: t\nmode: full\nphase: research\n"
+                                          "branch: main\ncreated: 2026-12-01\n---\n")
+        log = self.home / ".cache" / "flow" / "refusals.jsonl"
+        log.parent.mkdir(parents=True)
+        # 23:00 UTC on 30 Nov is 09:00 on 1 Dec at UTC+10: the creation day
+        log.write_text(json.dumps({"ts": "2026-11-30T23:00:00+00:00",
+                                   "repo": str((self.repo / ".git").resolve()),
+                                   "branch": "main", "tool": "Write", "reason": "LOCAL"}) + "\n")
+        r = self.run_ff("evidence", "--task", str(task), TZ="Etc/GMT-10")
+        self.assertIn("LOCAL", r.stdout.split("## Validator refusals")[1])
+
+    def test_a_task_under_a_nested_flow_root_still_shows_its_history(self):
+        sub = self.repo / "sub"
+        (sub / "docs" / "tasks" / "t").mkdir(parents=True)
+        (sub / ".flow.md").write_text("verify: true\n")
+        for p in ("research", "planning", "reporting", "implementation"):
+            (sub / "docs/tasks/t/workflow.md").write_text(
+                f"---\ntask: t\nmode: full\nphase: {p}\nbranch: main\ncreated: 2026-12-01\n---\n")
+            git(self.repo, "add", "-A")
+            git(self.repo, "commit", "-q", "-m", p)
+        r = self.run_ff("evidence", "--task", str(sub / "docs/tasks/t"))
+        self.assertIn("reporting → implementation  (backward)", r.stdout)
+
 if __name__ == "__main__":
     unittest.main()

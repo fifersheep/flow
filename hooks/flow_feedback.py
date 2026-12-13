@@ -39,6 +39,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from flow_common import CHAINS, checkout_root, parse_frontmatter  # noqa: E402
 
 COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+# A [flow] tag sits right after the date; a line that merely mentions the tag
+# (a question about it, a Progress item) isn't one.
+FLOW_TAG_RE = re.compile(r"^\s*-\s+\d{4}-\d{2}-\d{2}\s+\[flow\].*$", re.MULTILINE)
 
 
 def git(root, *args, env=None):
@@ -97,7 +100,7 @@ def evidence(task_dir):
         out.append("")
 
     body = COMMENT_RE.sub("", text)
-    block("[flow] lines", [ln.rstrip() for ln in body.splitlines() if "[flow]" in ln])
+    block("[flow] lines", [m.group(0).strip() for m in FLOW_TAG_RE.finditer(body)])
     block("Deviations", section(text, "Deviations"))
     block("Gate lines", [m.group(0).strip() for m in
                          re.finditer(r"^\s*-\s+\d{4}-\d{2}-\d{2}\s+.*\bgate [12]:.*$",

@@ -38,7 +38,7 @@ Implementation, task 8: the [flow] regex in `evidence`, plus a test with distrac
 - [x] 5. /flow retro
 - [x] 6. Docs, descriptions, version bump
 - [x] 7. Scrub this task's record (AC9)
-- [ ] 8. Gate-2 fix: the [flow] section matches only `- <date> [flow] …`
+- [x] 8. Gate-2 fix: the [flow] section matches only `- <date> [flow] …`
 
 ## Deviations
 <!-- record at the moment they happen, never reconstructed later -->

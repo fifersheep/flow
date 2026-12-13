@@ -17,7 +17,8 @@ def wf(phase, extra=""):
             f"created: 2026-12-01\n---\n\n## Next action\nx\n\n## Decision log\n"
             f"- 2026-12-02 gate 1: plan approved by user\n"
             f"- 2026-12-03 Q: a question that mentions gate 2 in passing? A: yes\n"
-            f"{extra}\n## Progress\n- [x] 1. a\n\n## Deviations\n"
+            f"- 2026-12-03 Q: tag friction with [flow]? A: yes\n"
+            f"{extra}\n## Progress\n- [x] 1. a\n- [x] 2. [flow] tagging\n\n## Deviations\n"
             f"<!-- record at the moment -->\n- 2026-12-04 [flow] verify-app was the wrong surface\n"
             f"- 2026-12-04 added a file the plan missed\n")
 
@@ -65,7 +66,10 @@ class TestEvidence(Base):
         r = self.run_ff("evidence", "--task", str(task), cwd=wt)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = r.stdout
-        self.assertIn("[flow] verify-app was the wrong surface", out.split("## Deviations")[0])
+        tagged = out.split("## Deviations")[0]
+        self.assertIn("[flow] verify-app was the wrong surface", tagged)
+        self.assertNotIn("tag friction with", tagged)
+        self.assertNotIn("[flow] tagging", tagged)
         self.assertIn("added a file the plan missed", out.split("## Deviations")[1])
         gates = out.split("## Gate lines")[1].split("##")[0]
         self.assertIn("gate 1: plan approved", gates)
